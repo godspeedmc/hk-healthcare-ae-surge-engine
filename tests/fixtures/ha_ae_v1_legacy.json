@@ -1,0 +1,9 @@
+{
+  "updateTime": "30/12/2026 09:30am",
+  "waitTime": [
+    {"hospName": "Queen Elizabeth Hospital", "topWait": "Over 6 hours"},
+    {"hospName": "Kwong Wah Hospital", "topWait": "Over 4 hours"},
+    {"hospName": "United Christian Hospital", "topWait": "Over 5 hours"},
+    {"hospName": "St John Hospital", "topWait": "Less than 1 hour"}
+  ]
+}

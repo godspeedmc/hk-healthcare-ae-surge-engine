@@ -1,0 +1,534 @@
+# Hong Kong Public Healthcare & A&E Surge Prediction Engine
+# Canonical 18-Hospital Authority A&E Topology, 7 HA Clusters, Nearest HKO/AQHI Stations,
+# Intra-/Cross-Cluster Patient Spillover Graph, and Hong Kong Actuarial Defaults.
+# Data Attribution: Hospital Authority (HA), Hong Kong Observatory (HKO),
+# Environmental Protection Department (EPD), and Centre for Health Protection (CHP) via DATA.GOV.HK.
+
+timezone: "Asia/Hong_Kong"
+snapshot_interval_minutes: 30
+surge_threshold_moderate_hours: 3.0
+surge_threshold_critical_hours: 6.0
+spillover_trigger_hours: 4.0
+
+api_endpoints:
+  ha_ae_v2_json: "https://www.ha.org.hk/opendata/aed/aedwtdata2-en.json"
+  ha_ae_v1_json: "https://www.ha.org.hk/opendata/aed/aedwtdata-en.json"
+  hko_rhrread_json: "https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=rhrread&lang=en"
+  hko_warnsum_json: "https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=warnsum&lang=en"
+  epd_aqhi_json: "https://dashboard.data.gov.hk/api/aqhi-individual?format=json"
+  epd_aqhi_rss_xml: "https://www.aqhi.gov.hk/epd/ddata/html/out/aqhi_ind_rss_Eng.xml"
+  chp_flu_express_csv: "https://www.chp.gov.hk/files/misc/flux_data.csv"
+
+clusters:
+  - cluster_code: "HKEC"
+    cluster_name: "Hong Kong East Cluster"
+    region: "Hong Kong Island"
+    insured_member_share: 0.13
+    private_clinic_density: 1.15
+  - cluster_code: "HKWC"
+    cluster_name: "Hong Kong West Cluster"
+    region: "Hong Kong Island"
+    insured_member_share: 0.12
+    private_clinic_density: 1.30
+  - cluster_code: "KCC"
+    cluster_name: "Kowloon Central Cluster"
+    region: "Kowloon"
+    insured_member_share: 0.16
+    private_clinic_density: 1.25
+  - cluster_code: "KEC"
+    cluster_name: "Kowloon East Cluster"
+    region: "Kowloon"
+    insured_member_share: 0.14
+    private_clinic_density: 0.92
+  - cluster_code: "KWC"
+    cluster_name: "Kowloon West Cluster"
+    region: "Kowloon & Lantau"
+    insured_member_share: 0.16
+    private_clinic_density: 1.00
+  - cluster_code: "NTEC"
+    cluster_name: "New Territories East Cluster"
+    region: "New Territories"
+    insured_member_share: 0.15
+    private_clinic_density: 0.95
+  - cluster_code: "NTWC"
+    cluster_name: "New Territories West Cluster"
+    region: "New Territories"
+    insured_member_share: 0.14
+    private_clinic_density: 0.85
+
+hospitals:
+  # --- Hong Kong East Cluster (HKEC) ---
+  - hospital_code: "PYNEH"
+    hospital_name: "Pamela Youde Nethersole Eastern Hospital"
+    short_name: "Pamela Youde Eastern"
+    aliases: ["Pamela Youde Nethersole Eastern Hospital", "PYNEH", "Eastern Hospital"]
+    cluster_code: "HKEC"
+    district: "Eastern"
+    region: "Hong Kong Island"
+    lat: 22.2692
+    lon: 114.2364
+    hko_station: "Shau Kei Wan"
+    aqhi_station: "Eastern"
+    roadside_aqhi_station: "Causeway Bay"
+    acute_bed_tier: "Regional Trauma Hub"
+    baseline_wait_hours: 2.35
+    elderly_share_pct: 24.8
+    private_diversion_elasticity: 1.12
+
+  - hospital_code: "RH"
+    hospital_name: "Ruttonjee Hospital"
+    short_name: "Ruttonjee"
+    aliases: ["Ruttonjee Hospital", "RH"]
+    cluster_code: "HKEC"
+    district: "Wan Chai"
+    region: "Hong Kong Island"
+    lat: 22.2759
+    lon: 114.1753
+    hko_station: "Happy Valley"
+    aqhi_station: "Eastern"
+    roadside_aqhi_station: "Causeway Bay"
+    acute_bed_tier: "District Acute"
+    baseline_wait_hours: 2.05
+    elderly_share_pct: 23.1
+    private_diversion_elasticity: 1.32
+
+  - hospital_code: "SJH"
+    hospital_name: "St John Hospital"
+    short_name: "St John (Cheung Chau)"
+    aliases: ["St John Hospital", "St. John Hospital", "SJH"]
+    cluster_code: "HKEC"
+    district: "Islands"
+    region: "Outlying Islands"
+    lat: 22.2080
+    lon: 114.0315
+    hko_station: "Cheung Chau"
+    aqhi_station: "Southern"
+    roadside_aqhi_station: null
+    acute_bed_tier: "Community Island A&E"
+    baseline_wait_hours: 1.10
+    elderly_share_pct: 21.5
+    private_diversion_elasticity: 0.45
+
+  # --- Hong Kong West Cluster (HKWC) ---
+  - hospital_code: "QMH"
+    hospital_name: "Queen Mary Hospital"
+    short_name: "Queen Mary"
+    aliases: ["Queen Mary Hospital", "QMH"]
+    cluster_code: "HKWC"
+    district: "Southern"
+    region: "Hong Kong Island"
+    lat: 22.2704
+    lon: 114.1312
+    hko_station: "Wong Chuk Hang"
+    aqhi_station: "Central/Western"
+    roadside_aqhi_station: "Central"
+    acute_bed_tier: "Quaternary Teaching Hub"
+    baseline_wait_hours: 2.45
+    elderly_share_pct: 22.4
+    private_diversion_elasticity: 1.35
+
+  # --- Kowloon Central Cluster (KCC) ---
+  - hospital_code: "QEH"
+    hospital_name: "Queen Elizabeth Hospital"
+    short_name: "Queen Elizabeth"
+    aliases: ["Queen Elizabeth Hospital", "QEH"]
+    cluster_code: "KCC"
+    district: "Yau Tsim Mong"
+    region: "Kowloon"
+    lat: 22.3089
+    lon: 114.1752
+    hko_station: "King's Park"
+    aqhi_station: "Sham Shui Po"
+    roadside_aqhi_station: "Mong Kok"
+    acute_bed_tier: "Major Trauma & Tertiary Hub"
+    baseline_wait_hours: 3.15
+    elderly_share_pct: 23.6
+    private_diversion_elasticity: 1.24
+
+  - hospital_code: "KWH"
+    hospital_name: "Kwong Wah Hospital"
+    short_name: "Kwong Wah"
+    aliases: ["Kwong Wah Hospital", "KWH"]
+    cluster_code: "KCC"
+    district: "Yau Tsim Mong"
+    region: "Kowloon"
+    lat: 22.3147
+    lon: 114.1722
+    hko_station: "King's Park"
+    aqhi_station: "Sham Shui Po"
+    roadside_aqhi_station: "Mong Kok"
+    acute_bed_tier: "Major Urban Acute"
+    baseline_wait_hours: 2.85
+    elderly_share_pct: 23.9
+    private_diversion_elasticity: 1.22
+
+  # --- Kowloon East Cluster (KEC) ---
+  - hospital_code: "UCH"
+    hospital_name: "United Christian Hospital"
+    short_name: "United Christian"
+    aliases: ["United Christian Hospital", "UCH"]
+    cluster_code: "KEC"
+    district: "Kwun Tong"
+    region: "Kowloon"
+    lat: 22.3230
+    lon: 114.2279
+    hko_station: "Kwun Tong"
+    aqhi_station: "Kwun Tong"
+    roadside_aqhi_station: null
+    acute_bed_tier: "Regional Acute Hub"
+    baseline_wait_hours: 3.25
+    elderly_share_pct: 25.7
+    private_diversion_elasticity: 0.96
+
+  - hospital_code: "TKOH"
+    hospital_name: "Tseung Kwan O Hospital"
+    short_name: "Tseung Kwan O"
+    aliases: ["Tseung Kwan O Hospital", "TKOH"]
+    cluster_code: "KEC"
+    district: "Sai Kung"
+    region: "New Territories"
+    lat: 22.3183
+    lon: 114.2702
+    hko_station: "Tseung Kwan O"
+    aqhi_station: "Tseung Kwan O"
+    roadside_aqhi_station: null
+    acute_bed_tier: "District Acute"
+    baseline_wait_hours: 2.40
+    elderly_share_pct: 18.9
+    private_diversion_elasticity: 1.04
+
+  # --- Kowloon West Cluster (KWC) ---
+  - hospital_code: "PMH"
+    hospital_name: "Princess Margaret Hospital"
+    short_name: "Princess Margaret"
+    aliases: ["Princess Margaret Hospital", "PMH"]
+    cluster_code: "KWC"
+    district: "Kwai Tsing"
+    region: "New Territories"
+    lat: 22.3401
+    lon: 114.1347
+    hko_station: "Tsing Yi"
+    aqhi_station: "Kwai Chung"
+    roadside_aqhi_station: null
+    acute_bed_tier: "Infectious Disease & Trauma Hub"
+    baseline_wait_hours: 2.90
+    elderly_share_pct: 23.4
+    private_diversion_elasticity: 1.02
+
+  - hospital_code: "CMC"
+    hospital_name: "Caritas Medical Centre"
+    short_name: "Caritas Medical"
+    aliases: ["Caritas Medical Centre", "CMC"]
+    cluster_code: "KWC"
+    district: "Sham Shui Po"
+    region: "Kowloon"
+    lat: 22.3406
+    lon: 114.1524
+    hko_station: "Sham Shui Po"
+    aqhi_station: "Sham Shui Po"
+    roadside_aqhi_station: "Mong Kok"
+    acute_bed_tier: "District Acute"
+    baseline_wait_hours: 2.75
+    elderly_share_pct: 24.5
+    private_diversion_elasticity: 0.94
+
+  - hospital_code: "YCH"
+    hospital_name: "Yan Chai Hospital"
+    short_name: "Yan Chai"
+    aliases: ["Yan Chai Hospital", "YCH"]
+    cluster_code: "KWC"
+    district: "Tsuen Wan"
+    region: "New Territories"
+    lat: 22.3694
+    lon: 114.1194
+    hko_station: "Tsuen Wan Ho Koon"
+    aqhi_station: "Tsuen Wan"
+    roadside_aqhi_station: null
+    acute_bed_tier: "District Acute"
+    baseline_wait_hours: 2.55
+    elderly_share_pct: 21.8
+    private_diversion_elasticity: 1.08
+
+  - hospital_code: "NLTH"
+    hospital_name: "North Lantau Hospital"
+    short_name: "North Lantau"
+    aliases: ["North Lantau Hospital", "NLTH"]
+    cluster_code: "KWC"
+    district: "Islands"
+    region: "Outlying Islands"
+    lat: 22.2820
+    lon: 113.9392
+    hko_station: "Chek Lap Kok"
+    aqhi_station: "Tung Chung"
+    roadside_aqhi_station: null
+    acute_bed_tier: "Community Acute"
+    baseline_wait_hours: 1.65
+    elderly_share_pct: 16.4
+    private_diversion_elasticity: 0.78
+
+  # --- New Territories East Cluster (NTEC) ---
+  - hospital_code: "PWH"
+    hospital_name: "Prince of Wales Hospital"
+    short_name: "Prince of Wales"
+    aliases: ["Prince of Wales Hospital", "PWH"]
+    cluster_code: "NTEC"
+    district: "Sha Tin"
+    region: "New Territories"
+    lat: 22.3797
+    lon: 114.2013
+    hko_station: "Sha Tin"
+    aqhi_station: "Sha Tin"
+    roadside_aqhi_station: null
+    acute_bed_tier: "Quaternary Teaching Hub"
+    baseline_wait_hours: 3.10
+    elderly_share_pct: 22.7
+    private_diversion_elasticity: 1.06
+
+  - hospital_code: "AHNH"
+    hospital_name: "Alice Ho Miu Ling Nethersole Hospital"
+    short_name: "Alice Ho Nethersole"
+    aliases: ["Alice Ho Miu Ling Nethersole Hospital", "AHNH", "Nethersole Hospital"]
+    cluster_code: "NTEC"
+    district: "Tai Po"
+    region: "New Territories"
+    lat: 22.4586
+    lon: 114.1748
+    hko_station: "Tai Po"
+    aqhi_station: "Tai Po"
+    roadside_aqhi_station: null
+    acute_bed_tier: "District Acute"
+    baseline_wait_hours: 2.65
+    elderly_share_pct: 22.1
+    private_diversion_elasticity: 0.90
+
+  - hospital_code: "NDH"
+    hospital_name: "North District Hospital"
+    short_name: "North District"
+    aliases: ["North District Hospital", "NDH"]
+    cluster_code: "NTEC"
+    district: "North"
+    region: "New Territories"
+    lat: 22.4967
+    lon: 114.1246
+    hko_station: "Sheung Shui"
+    aqhi_station: "North"
+    roadside_aqhi_station: null
+    acute_bed_tier: "District Acute"
+    baseline_wait_hours: 2.70
+    elderly_share_pct: 20.6
+    private_diversion_elasticity: 0.84
+
+  # --- New Territories West Cluster (NTWC) ---
+  - hospital_code: "TMH"
+    hospital_name: "Tuen Mun Hospital"
+    short_name: "Tuen Mun"
+    aliases: ["Tuen Mun Hospital", "TMH"]
+    cluster_code: "NTWC"
+    district: "Tuen Mun"
+    region: "New Territories"
+    lat: 22.4071
+    lon: 113.9762
+    hko_station: "Tuen Mun"
+    aqhi_station: "Tuen Mun"
+    roadside_aqhi_station: null
+    acute_bed_tier: "Regional Trauma Hub"
+    baseline_wait_hours: 3.30
+    elderly_share_pct: 22.5
+    private_diversion_elasticity: 0.88
+
+  - hospital_code: "POH"
+    hospital_name: "Pok Oi Hospital"
+    short_name: "Pok Oi"
+    aliases: ["Pok Oi Hospital", "POH"]
+    cluster_code: "NTWC"
+    district: "Yuen Long"
+    region: "New Territories"
+    lat: 22.4452
+    lon: 114.0414
+    hko_station: "Yuen Long Park"
+    aqhi_station: "Yuen Long"
+    roadside_aqhi_station: null
+    acute_bed_tier: "District Acute"
+    baseline_wait_hours: 2.75
+    elderly_share_pct: 19.4
+    private_diversion_elasticity: 0.86
+
+  - hospital_code: "TSWH"
+    hospital_name: "Tin Shui Wai Hospital"
+    short_name: "Tin Shui Wai"
+    aliases: ["Tin Shui Wai Hospital", "TSWH"]
+    cluster_code: "NTWC"
+    district: "Yuen Long"
+    region: "New Territories"
+    lat: 22.4584
+    lon: 113.9958
+    hko_station: "Wetland Park"
+    aqhi_station: "Yuen Long"
+    roadside_aqhi_station: null
+    acute_bed_tier: "District Acute"
+    baseline_wait_hours: 2.50
+    elderly_share_pct: 18.8
+    private_diversion_elasticity: 0.82
+
+# Directed patient diversion & ambulance redistribution edges (source -> target)
+spillover_edges:
+  # KCC: Queen Elizabeth <-> Kwong Wah (1.1 km urban Nathan Rd corridor)
+  - source: "QEH"
+    target: "KWH"
+    weight: 0.85
+    edge_type: "intra_cluster"
+    corridor: "Kowloon Central Nathan Rd"
+  - source: "KWH"
+    target: "QEH"
+    weight: 0.70
+    edge_type: "intra_cluster"
+    corridor: "Kowloon Central Nathan Rd"
+
+  # KEC: United Christian <-> Tseung Kwan O
+  - source: "UCH"
+    target: "TKOH"
+    weight: 0.80
+    edge_type: "intra_cluster"
+    corridor: "Kwun Tong - TKO Tunnel"
+  - source: "TKOH"
+    target: "UCH"
+    weight: 0.65
+    edge_type: "intra_cluster"
+    corridor: "TKO - Kwun Tong"
+
+  # KWC: Princess Margaret <-> Caritas <-> Yan Chai <-> North Lantau
+  - source: "PMH"
+    target: "CMC"
+    weight: 0.75
+    edge_type: "intra_cluster"
+    corridor: "West Kowloon Lai Chi Kok"
+  - source: "CMC"
+    target: "PMH"
+    weight: 0.65
+    edge_type: "intra_cluster"
+    corridor: "West Kowloon Lai Chi Kok"
+  - source: "PMH"
+    target: "YCH"
+    weight: 0.70
+    edge_type: "intra_cluster"
+    corridor: "Kwai Chung - Tsuen Wan"
+  - source: "YCH"
+    target: "PMH"
+    weight: 0.55
+    edge_type: "intra_cluster"
+    corridor: "Tsuen Wan - Kwai Chung"
+  - source: "NLTH"
+    target: "PMH"
+    weight: 0.60
+    edge_type: "intra_cluster"
+    corridor: "North Lantau Highway"
+  - source: "PMH"
+    target: "NLTH"
+    weight: 0.35
+    edge_type: "intra_cluster"
+    corridor: "North Lantau Highway"
+
+  # NTEC: Prince of Wales <-> Alice Ho Nethersole <-> North District
+  - source: "PWH"
+    target: "AHNH"
+    weight: 0.75
+    edge_type: "intra_cluster"
+    corridor: "Tolo Highway / East Rail"
+  - source: "AHNH"
+    target: "PWH"
+    weight: 0.65
+    edge_type: "intra_cluster"
+    corridor: "Tolo Highway / East Rail"
+  - source: "AHNH"
+    target: "NDH"
+    weight: 0.70
+    edge_type: "intra_cluster"
+    corridor: "Tai Po - Sheung Shui"
+  - source: "NDH"
+    target: "AHNH"
+    weight: 0.65
+    edge_type: "intra_cluster"
+    corridor: "Sheung Shui - Tai Po"
+  - source: "PWH"
+    target: "NDH"
+    weight: 0.40
+    edge_type: "intra_cluster"
+    corridor: "East Rail Express"
+
+  # NTWC: Tuen Mun <-> Pok Oi <-> Tin Shui Wai
+  - source: "TMH"
+    target: "POH"
+    weight: 0.80
+    edge_type: "intra_cluster"
+    corridor: "Tuen Mun - Yuen Long"
+  - source: "POH"
+    target: "TMH"
+    weight: 0.65
+    edge_type: "intra_cluster"
+    corridor: "Yuen Long - Tuen Mun"
+  - source: "TMH"
+    target: "TSWH"
+    weight: 0.75
+    edge_type: "intra_cluster"
+    corridor: "Tuen Mun - Tin Shui Wai"
+  - source: "POH"
+    target: "TSWH"
+    weight: 0.80
+    edge_type: "intra_cluster"
+    corridor: "Yuen Long - Tin Shui Wai"
+  - source: "TSWH"
+    target: "POH"
+    weight: 0.70
+    edge_type: "intra_cluster"
+    corridor: "Tin Shui Wai - Yuen Long"
+
+  # Hong Kong Island: PYNEH <-> Ruttonjee <-> Queen Mary
+  - source: "PYNEH"
+    target: "RH"
+    weight: 0.75
+    edge_type: "intra_cluster"
+    corridor: "Island Eastern Corridor"
+  - source: "RH"
+    target: "PYNEH"
+    weight: 0.65
+    edge_type: "intra_cluster"
+    corridor: "Island Eastern Corridor"
+  - source: "RH"
+    target: "QMH"
+    weight: 0.60
+    edge_type: "cross_cluster"
+    corridor: "Wan Chai - Pok Fu Lam"
+  - source: "QMH"
+    target: "RH"
+    weight: 0.55
+    edge_type: "cross_cluster"
+    corridor: "Pok Fu Lam - Wan Chai"
+
+  # Urban Kowloon Cross-Cluster Bridges
+  - source: "KWH"
+    target: "CMC"
+    weight: 0.55
+    edge_type: "cross_cluster"
+    corridor: "Yau Ma Tei - Sham Shui Po"
+  - source: "QEH"
+    target: "UCH"
+    weight: 0.50
+    edge_type: "cross_cluster"
+    corridor: "Central - East Kowloon"
+  - source: "UCH"
+    target: "QEH"
+    weight: 0.45
+    edge_type: "cross_cluster"
+    corridor: "East - Central Kowloon"
+
+actuarial_defaults:
+  insured_portfolio_lives: 100000
+  baseline_daily_outpatient_incidence_per_10k: 14.5
+  private_gp_unit_cost_hkd: 520.0
+  private_hospital_opd_unit_cost_hkd: 2400.0
+  telemedicine_unit_cost_hkd: 340.0
+  channel_split_gp: 0.58
+  channel_split_private_opd: 0.24
+  channel_split_telemedicine: 0.18
+  max_diversion_uplift_pct: 48.0
+  telemedicine_deflection_rate: 0.30

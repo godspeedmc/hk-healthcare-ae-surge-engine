@@ -1,0 +1,53 @@
+name: CI — Lint, Typecheck, Tests & End-to-End Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  quality-and-pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install package with dev dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Ruff lint
+        run: ruff check src tests app
+
+      - name: Mypy static typecheck
+        run: mypy src
+
+      - name: Pytest suite
+        run: pytest -v
+
+      - name: End-to-end pipeline verification (60d bootstrap -> DuckDB -> ML/SHAP -> Power BI -> Pages)
+        run: |
+          hk-ae-surge bootstrap --days 60
+          hk-ae-surge transform
+          hk-ae-surge train
+          hk-ae-surge export-pbi
+          hk-ae-surge export-pages
+          hk-ae-surge simulate --temp-drop 8.0 --cold-warning --aqhi 8 --flu-pos 18.0 --hub-shock QEH
+
+      - name: Upload computed dashboard & benchmark artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: computed-pipeline-outputs
+          path: |
+            docs/data/latest.json
+            models/artifacts/benchmark_metrics.json
+            models/artifacts/shap_insights.json

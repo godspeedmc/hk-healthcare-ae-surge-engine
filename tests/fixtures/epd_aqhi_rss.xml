@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0">
+  <channel>
+    <title>AQHI Individual Stations</title>
+    <item>
+      <title>Kwun Tong : 9 : Very High</title>
+      <description>AQHI: 9 (Very High)</description>
+    </item>
+    <item>
+      <title>Mong Kok : 10+ : Serious</title>
+      <description>AQHI: 10+ (Serious)</description>
+    </item>
+  </channel>
+</rss>

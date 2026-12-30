@@ -1,0 +1,34 @@
+{
+  "updateTime": "2026-12-30T09:00:00+08:00",
+  "temperature": {
+    "data": [
+      {"place": "Hong Kong Observatory", "value": 11.8, "unit": "C"},
+      {"place": "King's Park", "value": 11.5, "unit": "C"},
+      {"place": "Kwun Tong", "value": 11.2, "unit": "C"},
+      {"place": "Sha Tin", "value": 10.6, "unit": "C"},
+      {"place": "Tuen Mun", "value": 10.4, "unit": "C"},
+      {"place": "Shau Kei Wan", "value": 12.1, "unit": "C"},
+      {"place": "Happy Valley", "value": 12.0, "unit": "C"},
+      {"place": "Cheung Chau", "value": 11.6, "unit": "C"},
+      {"place": "Wong Chuk Hang", "value": 12.2, "unit": "C"},
+      {"place": "Tseung Kwan O", "value": 10.8, "unit": "C"},
+      {"place": "Tsing Yi", "value": 11.4, "unit": "C"},
+      {"place": "Sham Shui Po", "value": 11.5, "unit": "C"},
+      {"place": "Tsuen Wan Ho Koon", "value": 9.8, "unit": "C"},
+      {"place": "Chek Lap Kok", "value": 11.9, "unit": "C"},
+      {"place": "Tai Po", "value": 10.1, "unit": "C"},
+      {"place": "Sheung Shui", "value": 9.6, "unit": "C"},
+      {"place": "Yuen Long Park", "value": 10.0, "unit": "C"},
+      {"place": "Wetland Park", "value": 9.9, "unit": "C"}
+    ]
+  },
+  "humidity": {
+    "data": [{"place": "Hong Kong Observatory", "value": 64, "unit": "percent"}]
+  },
+  "rainfall": {
+    "data": [
+      {"place": "Kwun Tong", "max": 0},
+      {"place": "Yau Tsim Mong", "max": 0}
+    ]
+  }
+}

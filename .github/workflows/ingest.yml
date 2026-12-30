@@ -1,0 +1,64 @@
+name: HK Healthcare & A&E Live Ingestion (30-min HKT Cron)
+
+on:
+  schedule:
+    # Every 30 minutes 24/7 (HA A&E updates every 15 min; EPD AQHI & HKO hourly)
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+    inputs:
+      rebuild_models:
+        description: "Retrain LightGBM/XGBoost + TreeSHAP and refresh docs/data/latest.json"
+        required: false
+        default: "true"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hk-ae-live-ingestion
+  cancel-in-progress: false
+
+jobs:
+  ingest-hk-healthcare-feeds:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install hk-ae-surge
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+
+      - name: Poll live HA A&E, HKO Weather, EPD AQHI & CHP Flu Express
+        run: |
+          hk-ae-surge ingest --source all
+
+      - name: Rebuild DuckDB Gold Warehouse, ML Forecasts & GitHub Pages JSON
+        run: |
+          hk-ae-surge bootstrap --days 60
+          hk-ae-surge transform
+          if [ "${{ inputs.rebuild_models != 'false' }}" = "true" ]; then
+            hk-ae-surge train --fast
+          fi
+          hk-ae-surge export-pbi
+          hk-ae-surge export-pages
+
+      - name: Commit partitioned live Parquet snapshots & latest.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/raw/dt=* docs/data/latest.json models/artifacts/benchmark_metrics.json models/artifacts/shap_insights.json || true
+          if git diff --cached --quiet; then
+            echo "No new snapshot rows to commit."
+          else
+            git commit -m "chore(ingest): append live HK A&E, HKO, AQHI & CHP snapshot"
+            git push
+          fi

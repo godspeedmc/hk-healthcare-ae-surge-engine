@@ -1,0 +1,8 @@
+{
+  "WCOLD": {
+    "name": "Cold Weather Warning",
+    "code": "WCOLD",
+    "actionCode": "ISSUE",
+    "issueTime": "2026-12-29T16:20:00+08:00"
+  }
+}

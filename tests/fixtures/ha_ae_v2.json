@@ -1,0 +1,23 @@
+{
+  "updateTime": "30/12/2026 09:30am",
+  "waitTime": [
+    {"hospName": "Pamela Youde Nethersole Eastern Hospital", "t3p50": "35", "t3p95": "75", "t45p50": "150", "t45p95": "270"},
+    {"hospName": "Ruttonjee Hospital", "t3p50": "25", "t3p95": "60", "t45p50": "120", "t45p95": "210"},
+    {"hospName": "St John Hospital", "t3p50": "15", "t3p95": "30", "t45p50": "45", "t45p95": "75"},
+    {"hospName": "Queen Mary Hospital", "t3p50": "30", "t3p95": "70", "t45p50": "140", "t45p95": "240"},
+    {"hospName": "Queen Elizabeth Hospital", "t3p50": "45", "t3p95": "110", "t45p50": "210", "t45p95": "390"},
+    {"hospName": "Kwong Wah Hospital", "t3p50": "40", "t3p95": "95", "t45p50": "180", "t45p95": "330"},
+    {"hospName": "United Christian Hospital", "t3p50": "50", "t3p95": "120", "t45p50": "Not applicable", "t45p95": "Not applicable"},
+    {"hospName": "Tseung Kwan O Hospital", "t3p50": "30", "t3p95": "75", "t45p50": "150", "t45p95": "270"},
+    {"hospName": "Princess Margaret Hospital", "t3p50": "35", "t3p95": "85", "t45p50": "165", "t45p95": "300"},
+    {"hospName": "Caritas Medical Centre", "t3p50": "35", "t3p95": "80", "t45p50": "160", "t45p95": "285"},
+    {"hospName": "Yan Chai Hospital", "t3p50": "30", "t3p95": "70", "t45p50": "135", "t45p95": "240"},
+    {"hospName": "North Lantau Hospital", "t3p50": "20", "t3p95": "45", "t45p50": "75", "t45p95": "120"},
+    {"hospName": "Prince of Wales Hospital", "t3p50": "45", "t3p95": "105", "t45p50": "195", "t45p95": "360"},
+    {"hospName": "Alice Ho Miu Ling Nethersole Hospital", "t3p50": "35", "t3p95": "80", "t45p50": "150", "t45p95": "270"},
+    {"hospName": "North District Hospital", "t3p50": "35", "t3p95": "85", "t45p50": "165", "t45p95": "300"},
+    {"hospName": "Tuen Mun Hospital", "t3p50": "50", "t3p95": "120", "t45p50": "225", "t45p95": "420"},
+    {"hospName": "Pok Oi Hospital", "t3p50": "35", "t3p95": "85", "t45p50": "165", "t45p95": "300"},
+    {"hospName": "Tin Shui Wai Hospital", "t3p50": "30", "t3p95": "75", "t45p50": "140", "t45p95": "255"}
+  ]
+}

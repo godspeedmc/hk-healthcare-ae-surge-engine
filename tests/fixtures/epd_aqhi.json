@@ -1,0 +1,19 @@
+[
+  {"station": "Central/Western", "aqhi": 7, "health_risk": "High", "publish_date": "2026-12-30T09:00:00+08:00"},
+  {"station": "Southern", "aqhi": 6, "health_risk": "Moderate", "publish_date": "2026-12-30T09:00:00+08:00"},
+  {"station": "Eastern", "aqhi": 7, "health_risk": "High", "publish_date": "2026-12-30T09:00:00+08:00"},
+  {"station": "Kwun Tong", "aqhi": 9, "health_risk": "Very High", "publish_date": "2026-12-30T09:00:00+08:00"},
+  {"station": "Sham Shui Po", "aqhi": 8, "health_risk": "Very High", "publish_date": "2026-12-30T09:00:00+08:00"},
+  {"station": "Kwai Chung", "aqhi": 8, "health_risk": "Very High", "publish_date": "2026-12-30T09:00:00+08:00"},
+  {"station": "Tsuen Wan", "aqhi": 7, "health_risk": "High", "publish_date": "2026-12-30T09:00:00+08:00"},
+  {"station": "Tseung Kwan O", "aqhi": 8, "health_risk": "Very High", "publish_date": "2026-12-30T09:00:00+08:00"},
+  {"station": "Yuen Long", "aqhi": 9, "health_risk": "Very High", "publish_date": "2026-12-30T09:00:00+08:00"},
+  {"station": "Tuen Mun", "aqhi": "10+", "health_risk": "Serious", "publish_date": "2026-12-30T09:00:00+08:00"},
+  {"station": "Tung Chung", "aqhi": 8, "health_risk": "Very High", "publish_date": "2026-12-30T09:00:00+08:00"},
+  {"station": "Tai Po", "aqhi": 7, "health_risk": "High", "publish_date": "2026-12-30T09:00:00+08:00"},
+  {"station": "Sha Tin", "aqhi": 8, "health_risk": "Very High", "publish_date": "2026-12-30T09:00:00+08:00"},
+  {"station": "North", "aqhi": 7, "health_risk": "High", "publish_date": "2026-12-30T09:00:00+08:00"},
+  {"station": "Causeway Bay", "aqhi": 9, "health_risk": "Very High", "publish_date": "2026-12-30T09:00:00+08:00"},
+  {"station": "Central", "aqhi": 8, "health_risk": "Very High", "publish_date": "2026-12-30T09:00:00+08:00"},
+  {"station": "Mong Kok", "aqhi": "10+", "health_risk": "Serious", "publish_date": "2026-12-30T09:00:00+08:00"}
+]

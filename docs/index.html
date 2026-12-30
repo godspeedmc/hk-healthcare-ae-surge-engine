@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HK Public Healthcare &amp; A&amp;E Surge Prediction Engine</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background: #0b1120; color: #e2e8f0; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+    .card { background: #111827; border: 1px solid #1f2937; border-radius: 14px; }
+    .tab-active { background: #0284c7; color: #ffffff; }
+    .tab-idle { background: #1f2937; color: #94a3b8; }
+    .tabular { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="min-h-screen p-4 md:p-6">
+  <div class="max-w-7xl mx-auto space-y-5">
+    <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 border-b border-slate-800 pb-4">
+      <div>
+        <div class="flex items-center gap-2 text-xs uppercase tracking-wider text-sky-400 font-semibold">
+          <span>Hospital Authority · HKO · EPD AQHI · CHP Flu Express</span>
+        </div>
+        <h1 class="text-2xl md:text-3xl font-bold text-white mt-1">
+          Hong Kong Public Healthcare &amp; A&amp;E Surge Prediction Engine
+        </h1>
+        <p id="subtitle" class="text-sm text-slate-400 mt-1">Loading latest DuckDB &amp; LightGBM/XGBoost snapshot...</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="switchTab('map')" id="btn-map" class="tab-active px-4 py-2 rounded-lg text-sm font-medium transition">18-Hospital Map</button>
+        <button onclick="switchTab('sim')" id="btn-sim" class="tab-idle px-4 py-2 rounded-lg text-sm font-medium transition">What-If &amp; Actuarial</button>
+        <button onclick="switchTab('ml')" id="btn-ml" class="tab-idle px-4 py-2 rounded-lg text-sm font-medium transition">ML &amp; TreeSHAP</button>
+      </div>
+    </header>
+
+    <section id="kpi-strip" class="grid grid-cols-2 md:grid-cols-5 gap-3"></section>
+
+    <main id="tab-map" class="space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="card p-4 lg:col-span-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 class="font-semibold text-white">Hong Kong 18-Hospital Capacity &amp; Spillover Map</h2>
+            <div class="flex gap-1.5 text-xs">
+              <button onclick="setMetric('current_wait_t45p95_h')" id="m-cur" class="px-2.5 py-1 rounded bg-sky-600 text-white">Current</button>
+              <button onclick="setMetric('pred_wait_6h')" id="m-6h" class="px-2.5 py-1 rounded bg-slate-800 text-slate-300">+6h Forecast</button>
+              <button onclick="setMetric('pred_wait_24h')" id="m-24h" class="px-2.5 py-1 rounded bg-slate-800 text-slate-300">+24h Forecast</button>
+              <button onclick="setMetric('diversion_risk_score')" id="m-div" class="px-2.5 py-1 rounded bg-slate-800 text-slate-300">Diversion Score</button>
+            </div>
+          </div>
+          <svg id="hk-map" viewBox="0 0 760 460" class="w-full h-auto rounded-lg bg-slate-950 border border-slate-800"></svg>
+          <div class="flex items-center justify-between text-xs text-slate-400 mt-2">
+            <span>Click any hospital marker to inspect clinical Triage III / IV-V waits &amp; diversion score</span>
+            <span class="flex items-center gap-3">
+              <span><span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 mr-1"></span>&lt;3h Normal</span>
+              <span><span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-500 mr-1"></span>3–6h Surge</span>
+              <span><span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-500 mr-1"></span>&ge;6h Critical</span>
+            </span>
+          </div>
+        </div>
+        <div class="card p-4 flex flex-col justify-between" id="detail-panel"></div>
+      </div>
+
+      <div class="card p-4 overflow-x-auto">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-semibold text-white">All 18 HA Public A&amp;E Departments</h3>
+          <select id="cluster-filter" onchange="renderAll()" class="bg-slate-900 border border-slate-700 rounded px-2.5 py-1 text-xs text-slate-200"></select>
+        </div>
+        <table class="w-full text-left text-xs tabular">
+          <thead class="text-slate-400 border-b border-slate-800">
+            <tr>
+              <th class="py-2 pr-3">Hospital</th>
+              <th class="py-2 pr-3">Cluster</th>
+              <th class="py-2 pr-3">T3 p95</th>
+              <th class="py-2 pr-3">Now T4/5 p95</th>
+              <th class="py-2 pr-3">+6h Pred</th>
+              <th class="py-2 pr-3">+24h Pred</th>
+              <th class="py-2 pr-3">P(&ge;3h)</th>
+              <th class="py-2 pr-3">Spillover</th>
+              <th class="py-2 pr-3">Diversion</th>
+              <th class="py-2">Net Claims/Day</th>
+            </tr>
+          </thead>
+          <tbody id="hosp-table" class="divide-y divide-slate-800/70"></tbody>
+        </table>
+      </div>
+    </main>
+
+    <main id="tab-sim" class="hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="card p-4 space-y-3 text-xs">
+          <h2 class="font-semibold text-sm text-white">Environmental &amp; Flu Stress Controls</h2>
+          <div>
+            <div class="flex justify-between"><span>24h Temp Drop</span><span id="lbl-drop" class="font-mono text-sky-400">8.0°C</span></div>
+            <input id="sl-drop" type="range" min="0" max="12" step="0.5" value="8" oninput="runSim()" class="w-full accent-sky-500" />
+          </div>
+          <div>
+            <div class="flex justify-between"><span>EPD AQHI Level (11 = 10+)</span><span id="lbl-aqhi" class="font-mono text-amber-400">8</span></div>
+            <input id="sl-aqhi" type="range" min="1" max="11" step="1" value="8" oninput="runSim()" class="w-full accent-amber-500" />
+          </div>
+          <div>
+            <div class="flex justify-between"><span>CHP Flu Positivity (%)</span><span id="lbl-flu" class="font-mono text-rose-400">18%</span></div>
+            <input id="sl-flu" type="range" min="2" max="30" step="1" value="18" oninput="runSim()" class="w-full accent-rose-500" />
+          </div>
+          <label class="flex items-center gap-2 pt-1">
+            <input id="chk-cold" type="checkbox" checked onchange="runSim()" class="accent-sky-500" />
+            <span>HKO Cold Weather Warning (WCOLD) Active</span>
+          </label>
+          <hr class="border-slate-800" />
+          <h3 class="font-semibold text-sm text-white">Actuarial Portfolio Parameters</h3>
+          <div>
+            <div class="flex justify-between"><span>Insured Lives</span><span id="lbl-lives" class="font-mono">100,000</span></div>
+            <input id="sl-lives" type="range" min="20000" max="500000" step="10000" value="100000" oninput="runSim()" class="w-full accent-emerald-500" />
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div><span class="text-slate-400">GP (HK$)</span><input id="in-gp" type="number" value="520" onchange="runSim()" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded px-2 py-1" /></div>
+            <div><span class="text-slate-400">OPD (HK$)</span><input id="in-opd" type="number" value="2400" onchange="runSim()" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded px-2 py-1" /></div>
+            <div><span class="text-slate-400">Tele (HK$)</span><input id="in-tele" type="number" value="340" onchange="runSim()" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded px-2 py-1" /></div>
+          </div>
+          <div>
+            <div class="flex justify-between"><span>Telemedicine Deflection Rate</span><span id="lbl-defl" class="font-mono text-emerald-400">30%</span></div>
+            <input id="sl-defl" type="range" min="0" max="60" step="5" value="30" oninput="runSim()" class="w-full accent-emerald-500" />
+          </div>
+        </div>
+        <div class="card p-4 lg:col-span-2 space-y-4">
+          <div id="sim-kpis" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+          <div id="sim-bars" class="space-y-1.5"></div>
+        </div>
+      </div>
+    </main>
+
+    <main id="tab-ml" class="hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card p-4 overflow-x-auto">
+          <h2 class="font-semibold text-white mb-3">Dual-Head ML Benchmarks (LightGBM vs XGBoost vs Naive)</h2>
+          <div id="ml-tables" class="space-y-4 text-xs tabular"></div>
+        </div>
+        <div class="card p-4">
+          <h2 class="font-semibold text-white mb-3">TreeSHAP Environmental &amp; Clinical Drivers (+6h Wait)</h2>
+          <div id="shap-panel" class="space-y-2 text-xs"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    let DATA = null;
+    let activeMetric = 'current_wait_t45p95_h';
+    let selectedCode = 'QEH';
+
+    function switchTab(id) {
+      ['map', 'sim', 'ml'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== id);
+        document.getElementById('btn-' + t).className = (t === id ? 'tab-active' : 'tab-idle') + ' px-4 py-2 rounded-lg text-sm font-medium transition';
+      });
+    }
+
+    function setMetric(m) {
+      activeMetric = m;
+      const mapIds = { current_wait_t45p95_h: 'm-cur', pred_wait_6h: 'm-6h', pred_wait_24h: 'm-24h', diversion_risk_score: 'm-div' };
+      Object.entries(mapIds).forEach(([k, id]) => {
+        document.getElementById(id).className = 'px-2.5 py-1 rounded ' + (k === m ? 'bg-sky-600 text-white' : 'bg-slate-800 text-slate-300');
+      });
+      renderMap();
+    }
+
+    function waitColor(v, isScore) {
+      if (isScore) return v >= 75 ? '#ef4444' : v >= 50 ? '#f59e0b' : '#10b981';
+      return v >= 6 ? '#ef4444' : v >= 3 ? '#f59e0b' : '#10b981';
+    }
+
+    function proj(lat, lon) {
+      const x = 40 + ((lon - 113.88) / (114.34 - 113.88)) * 680;
+      const y = 420 - ((lat - 22.17) / (22.54 - 22.17)) * 380;
+      return [x, y];
+    }
+
+    function renderKPIs() {
+      const k = DATA.kpis;
+      const items = [
+        ['Citywide Wait (p95)', k.citywide_avg_wait_h.toFixed(2) + 'h', 'Now across 18 A&Es'],
+        ['+6h Forecast Avg', k.citywide_pred_wait_6h.toFixed(2) + 'h', k.hospitals_over_3h_pred_6h + ' hubs ≥3h · ' + k.hospitals_over_6h_pred_6h + ' ≥6h'],
+        ['Diversion Risk', k.avg_diversion_risk_score.toFixed(1) + ' / 100', 'Private Clinic Pressure'],
+        ['Net Claims Uplift', 'HK$' + Math.round(k.net_daily_claims_uplift_hkd).toLocaleString(), 'Per 100k lives / day'],
+        ['HK Env Triggers', k.avg_temp_c.toFixed(1) + '°C · AQHI ' + k.max_aqhi, 'Flu ' + k.flu_positivity_pct.toFixed(1) + '% · Drop ' + k.max_temp_drop_24h + '°C'],
+      ];
+      document.getElementById('kpi-strip').innerHTML = items.map(([t, v, s]) => `
+        <div class="card p-3.5">
+          <div class="text-xs text-slate-400">${t}</div>
+          <div class="text-xl font-bold text-white tabular mt-0.5">${v}</div>
+          <div class="text-xs text-slate-500 mt-0.5">${s}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderMap() {
+      const svg = document.getElementById('hk-map');
+      const isScore = activeMetric === 'diversion_risk_score';
+      const byCode = Object.fromEntries(DATA.hospitals.map(h => [h.hospital_code, h]));
+      let html = `
+        <rect x="0" y="0" width="760" height="460" fill="#090f1d" />
+        <text x="58" y="62" fill="#334155" font-size="13" font-weight="600">NEW TERRITORIES WEST</text>
+        <text x="430" y="62" fill="#334155" font-size="13" font-weight="600">NEW TERRITORIES EAST</text>
+        <text x="340" y="218" fill="#334155" font-size="13" font-weight="600">KOWLOON</text>
+        <text x="360" y="395" fill="#334155" font-size="13" font-weight="600">HONG KONG ISLAND</text>
+        <text x="68" y="395" fill="#334155" font-size="13" font-weight="600">LANTAU &amp; ISLANDS</text>
+      `;
+      DATA.spillover_edges.forEach(e => {
+        const a = byCode[e.source], b = byCode[e.target];
+        if (!a || !b) return;
+        const [x1, y1] = proj(a.lat, a.lon), [x2, y2] = proj(b.lat, b.lon);
+        const hot = a.current_wait_t45p95_h >= 4.0;
+        html += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${hot ? '#f59e0b' : '#1e293b'}" stroke-width="${hot ? 2 : 1.2}" stroke-opacity="${hot ? 0.7 : 0.6}" stroke-dasharray="${e.edge_type === 'cross_cluster' ? '4,3' : ''}" />`;
+      });
+      DATA.hospitals.forEach(h => {
+        const [x, y] = proj(h.lat, h.lon);
+        const val = h[activeMetric];
+        const col = waitColor(val, isScore);
+        const r = isScore ? 8 + (val / 100) * 10 : 7 + Math.min(11, val * 1.45);
+        const ring = h.hospital_code === selectedCode ? `<circle cx="${x}" cy="${y}" r="${r + 5}" fill="none" stroke="#38bdf8" stroke-width="2" />` : '';
+        html += `
+          <g style="cursor:pointer" onclick="selectHosp('${h.hospital_code}')">
+            ${ring}
+            <circle cx="${x}" cy="${y}" r="${r}" fill="${col}" fill-opacity="0.88" stroke="#0f172a" stroke-width="1.5" />
+            <text x="${x}" y="${y - r - 5}" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="600">${h.hospital_code}</text>
+          </g>
+        `;
+      });
+      svg.innerHTML = html;
+      renderDetail();
+    }
+
+    function selectHosp(code) { selectedCode = code; renderMap(); }
+
+    function renderDetail() {
+      const h = DATA.hospitals.find(x => x.hospital_code === selectedCode) || DATA.hospitals[0];
+      document.getElementById('detail-panel').innerHTML = `
+        <div class="space-y-3">
+          <div>
+            <span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-sky-400 font-semibold">${h.cluster_code} · ${h.district}</span>
+            <h3 class="text-lg font-bold text-white mt-1.5">${h.hospital_name}</h3>
+            <p class="text-xs text-slate-400">${h.acute_bed_tier} · Elderly 65+ Share: ${h.elderly_share_pct}%</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs tabular">
+            <div class="bg-slate-900/90 p-2.5 rounded-lg"><div class="text-slate-400">Current T4/5 p95</div><div class="text-lg font-bold text-white">${h.current_wait_t45p95_h.toFixed(1)}h</div></div>
+            <div class="bg-slate-900/90 p-2.5 rounded-lg"><div class="text-slate-400">+6h ML Forecast</div><div class="text-lg font-bold" style="color:${waitColor(h.pred_wait_6h,false)}">${h.pred_wait_6h.toFixed(2)}h</div></div>
+            <div class="bg-slate-900/90 p-2.5 rounded-lg"><div class="text-slate-400">+24h ML Forecast</div><div class="text-lg font-bold text-slate-200">${h.pred_wait_24h.toFixed(2)}h</div></div>
+            <div class="bg-slate-900/90 p-2.5 rounded-lg"><div class="text-slate-400">Diversion Score</div><div class="text-lg font-bold" style="color:${waitColor(h.diversion_risk_score,true)}">${h.diversion_risk_score.toFixed(1)} (${h.diversion_tier})</div></div>
+          </div>
+          <div class="text-xs space-y-1.5 border-t border-slate-800 pt-3">
+            <div class="flex justify-between"><span class="text-slate-400">Urgent Triage III p95</span><span class="tabular">${h.current_wait_t3p95_h.toFixed(2)}h</span></div>
+            <div class="flex justify-between"><span class="text-slate-400">14d Same-Hour Median Ratio</span><span class="tabular">${h.baseline_wait_ratio.toFixed(2)}x</span></div>
+            <div class="flex justify-between"><span class="text-slate-400">Cluster Spillover Index</span><span class="tabular">${(h.cluster_spillover_index * 100).toFixed(0)}%</span></div>
+            <div class="flex justify-between"><span class="text-slate-400">Local Temp / 24h Drop / AQHI</span><span class="tabular">${h.temp_c}°C / -${h.temp_drop_24h}°C / AQHI ${h.aqhi_effective}</span></div>
+            <div class="flex justify-between"><span class="text-slate-400">Projected Net Claims Uplift</span><span class="tabular font-semibold text-emerald-400">HK$${Math.round(h.net_daily_claims_uplift_hkd).toLocaleString()}/day</span></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTable() {
+      const cf = document.getElementById('cluster-filter').value;
+      const rows = DATA.hospitals.filter(h => cf === 'ALL' || h.cluster_code === cf);
+      document.getElementById('hosp-table').innerHTML = rows.map(h => `
+        <tr class="hover:bg-slate-900/60 cursor-pointer" onclick="selectHosp('${h.hospital_code}')">
+          <td class="py-2 pr-3 font-medium text-white">${h.hospital_code} <span class="text-slate-400 font-normal">${h.short_name}</span></td>
+          <td class="py-2 pr-3">${h.cluster_code}</td>
+          <td class="py-2 pr-3">${h.current_wait_t3p95_h.toFixed(2)}h</td>
+          <td class="py-2 pr-3">${h.current_wait_t45p95_h.toFixed(1)}h</td>
+          <td class="py-2 pr-3 font-semibold" style="color:${waitColor(h.pred_wait_6h,false)}">${h.pred_wait_6h.toFixed(2)}h</td>
+          <td class="py-2 pr-3">${h.pred_wait_24h.toFixed(2)}h</td>
+          <td class="py-2 pr-3">${(h.prob_surge_3h_6h * 100).toFixed(0)}%</td>
+          <td class="py-2 pr-3">${(h.cluster_spillover_index * 100).toFixed(0)}%</td>
+          <td class="py-2 pr-3 font-semibold" style="color:${waitColor(h.diversion_risk_score,true)}">${h.diversion_risk_score.toFixed(1)}</td>
+          <td class="py-2">HK$${Math.round(h.net_daily_claims_uplift_hkd).toLocaleString()}</td>
+        </tr>
+      `).join('');
+    }
+
+    function runSim() {
+      const drop = parseFloat(document.getElementById('sl-drop').value);
+      const aqhi = parseInt(document.getElementById('sl-aqhi').value, 10);
+      const flu = parseFloat(document.getElementById('sl-flu').value);
+      const cold = document.getElementById('chk-cold').checked ? 1 : 0;
+      const lives = parseInt(document.getElementById('sl-lives').value, 10);
+      const gp = parseFloat(document.getElementById('in-gp').value) || 520;
+      const opd = parseFloat(document.getElementById('in-opd').value) || 2400;
+      const tele = parseFloat(document.getElementById('in-tele').value) || 340;
+      const defl = parseFloat(document.getElementById('sl-defl').value) / 100.0;
+
+      document.getElementById('lbl-drop').textContent = drop.toFixed(1) + '°C';
+      document.getElementById('lbl-aqhi').textContent = aqhi === 11 ? '10+' : String(aqhi);
+      document.getElementById('lbl-flu').textContent = flu.toFixed(0) + '%';
+      document.getElementById('lbl-lives').textContent = lives.toLocaleString();
+      document.getElementById('lbl-defl').textContent = Math.round(defl * 100) + '%';
+
+      const clusterMap = Object.fromEntries(DATA.clusters.map(c => [c.cluster_code, c]));
+      let grossTotal = 0, savingsTotal = 0, waitSum = 0, over3 = 0, over6 = 0;
+
+      const simRows = DATA.hospitals.map(h => {
+        const eld = h.elderly_share_pct / 22.0;
+        const deltaEnv = (
+          Math.max(0, drop - 3.5) * 0.14
+          + cold * 0.55
+          + Math.max(0, aqhi - 5.5) * 0.18
+          + Math.max(0, flu - 8.0) * 0.065
+          + (drop >= 6 && aqhi >= 7 ? 0.55 : 0)
+        ) * eld;
+        const baseEnv = (
+          Math.max(0, h.temp_drop_24h - 3.5) * 0.14
+          + h.cold_weather_warning * 0.55
+          + Math.max(0, h.aqhi_effective - 5.5) * 0.18
+          + Math.max(0, h.flu_positivity_pct - 8.0) * 0.065
+        ) * eld;
+        const simWait = Math.max(0.5, Math.min(10.5, h.pred_wait_6h + (deltaEnv - baseEnv) * 0.72));
+        const waitSig = 100 / (1 + Math.exp(-0.92 * (simWait - 3.4)));
+        const score = Math.max(0, Math.min(100, (0.68 * waitSig + 14 * (simWait >= 3 ? 1 : 0) + 8 * (simWait >= 6 ? 1 : 0) + 4 * cold) * (0.82 + 0.18 * h.private_diversion_elasticity)));
+
+        const cInfo = clusterMap[h.cluster_code];
+        const baseClaims = (lives / 10000) * 14.5 * (cInfo.insured_member_share / cInfo.hospital_count);
+        const incClaims = baseClaims * 0.48 * Math.pow(score / 100, 1.15);
+        const gross = incClaims * (0.58 * gp + 0.24 * opd + 0.18 * tele);
+        const save = incClaims * 0.24 * defl * Math.max(0, opd - tele);
+        grossTotal += gross; savingsTotal += save; waitSum += simWait;
+        if (simWait >= 3) over3++; if (simWait >= 6) over6++;
+        return { code: h.hospital_code, name: h.short_name, cluster: h.cluster_code, base: h.pred_wait_6h, sim: simWait, score, net: gross - save };
+      }).sort((a, b) => b.sim - a.sim);
+
+      document.getElementById('sim-kpis').innerHTML = [
+        ['Simulated +6h Avg', (waitSum / simRows.length).toFixed(2) + 'h', 'vs ' + DATA.kpis.citywide_pred_wait_6h.toFixed(2) + 'h base'],
+        ['Bottleneck Hubs', over3 + ' ≥3h · ' + over6 + ' ≥6h', 'Out of 18 A&Es'],
+        ['Gross Claims Uplift', 'HK$' + Math.round(grossTotal).toLocaleString(), 'Daily private surge'],
+        ['Telemed Savings', 'HK$' + Math.round(savingsTotal).toLocaleString(), 'Net: HK$' + Math.round(grossTotal - savingsTotal).toLocaleString()],
+      ].map(([t, v, s]) => `
+        <div class="bg-slate-900/90 p-3 rounded-lg border border-slate-800">
+          <div class="text-xs text-slate-400">${t}</div>
+          <div class="text-lg font-bold text-white tabular">${v}</div>
+          <div class="text-xs text-slate-500">${s}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('sim-bars').innerHTML = simRows.slice(0, 12).map(r => `
+        <div class="grid grid-cols-12 items-center gap-2 text-xs tabular">
+          <div class="col-span-3 truncate text-slate-200 font-medium">${r.code} <span class="text-slate-500">${r.cluster}</span></div>
+          <div class="col-span-6 bg-slate-900 h-4 rounded overflow-hidden relative">
+            <div class="h-full rounded" style="width:${Math.min(100, (r.sim / 10) * 100)}%;background:${waitColor(r.sim,false)}"></div>
+          </div>
+          <div class="col-span-3 text-right font-mono">${r.sim.toFixed(1)}h · Score ${r.score.toFixed(0)}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderML() {
+      const bm = DATA.ml_benchmarks || {};
+      const clf = bm.classification_benchmarks || {};
+      const reg = bm.regression_benchmarks || {};
+      let html = '<table class="w-full text-left"><thead class="text-slate-400 border-b border-slate-800"><tr><th class="py-1.5">Target</th><th>Model</th><th>PR-AUC</th><th>ROC-AUC</th><th>Brier</th></tr></thead><tbody>';
+      Object.entries(clf).forEach(([tgt, mObj]) => {
+        Object.entries(mObj).forEach(([m, v]) => {
+          html += `<tr class="border-b border-slate-800/50"><td class="py-1.5">${tgt}</td><td>${m}</td><td>${v.pr_auc}</td><td>${v.roc_auc}</td><td>${v.brier}</td></tr>`;
+        });
+      });
+      html += '</tbody></table><table class="w-full text-left mt-3"><thead class="text-slate-400 border-b border-slate-800"><tr><th class="py-1.5">Target</th><th>Model</th><th>MAE (h)</th><th>RMSE (h)</th><th>R²</th></tr></thead><tbody>';
+      Object.entries(reg).forEach(([tgt, mObj]) => {
+        Object.entries(mObj).forEach(([m, v]) => {
+          html += `<tr class="border-b border-slate-800/50"><td class="py-1.5">${tgt}</td><td>${m}</td><td>${v.mae}</td><td>${v.rmse}</td><td>${v.r2}</td></tr>`;
+        });
+      });
+      html += '</tbody></table>';
+      document.getElementById('ml-tables').innerHTML = html;
+
+      const feats = (DATA.shap_insights && DATA.shap_insights.top_features || []).slice(0, 10);
+      const maxS = Math.max(...feats.map(f => f.mean_abs_shap_hours), 0.01);
+      document.getElementById('shap-panel').innerHTML = feats.map(f => `
+        <div class="space-y-1">
+          <div class="flex justify-between"><span>${f.feature} <span class="text-slate-500">(${f.group})</span></span><span class="font-mono text-sky-400">${f.mean_abs_shap_hours.toFixed(3)}h</span></div>
+          <div class="w-full bg-slate-900 h-2.5 rounded overflow-hidden"><div class="h-full bg-sky-500 rounded" style="width:${(f.mean_abs_shap_hours / maxS) * 100}%"></div></div>
+        </div>
+      `).join('');
+    }
+
+    function renderAll() { renderKPIs(); renderMap(); renderTable(); runSim(); renderML(); }
+
+    fetch('data/latest.json')
+      .then(r => r.json())
+      .then(d => {
+        DATA = d;
+        document.getElementById('subtitle').textContent = `Latest HKT Snapshot: ${d.latest_snapshot_hkt} · Sources: ${(d.data_sources_present || []).join(', ')}`;
+        const sel = document.getElementById('cluster-filter');
+        sel.innerHTML = '<option value="ALL">All 7 HA Clusters</option>' + d.clusters.map(c => `<option value="${c.cluster_code}">${c.cluster_code} — ${c.cluster_name}</option>`).join('');
+        renderAll();
+      })
+      .catch(err => {
+        document.getElementById('subtitle').textContent = 'Run `make all` to generate docs/data/latest.json (' + err + ')';
+      });
+  </script>
+</body>
+</html>
