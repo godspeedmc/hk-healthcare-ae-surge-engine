@@ -10,10 +10,13 @@ import pandas as pd
 
 from hk_ae_surge.config import ProjectPaths, TopologyConfig
 
+duckdb: Any
 try:
-    import duckdb
+    import duckdb as _duckdb
+
+    duckdb = _duckdb
 except ImportError:  # pragma: no cover
-    duckdb = None  # type: ignore[assignment]
+    duckdb = None
 
 
 PBI_EXPORT_TABLES: tuple[str, ...] = (

@@ -64,10 +64,26 @@ def compute_diversion_and_claims(
     df = forecast_df.copy()
     hosp_per_cluster = df.groupby("cluster_code")["hospital_code"].transform("count").clip(lower=1)
 
-    wait_6h = df.get("pred_wait_6h", df["t45p95_hours"]).to_numpy(dtype=float)
-    wait_24h = df.get("pred_wait_24h", wait_6h).to_numpy(dtype=float)
-    prob_3h = df.get("prob_surge_3h_6h", (wait_6h >= 3.0).astype(float)).to_numpy(dtype=float)
-    prob_6h = df.get("prob_surge_6h_6h", (wait_6h >= 6.0).astype(float)).to_numpy(dtype=float)
+    wait_6h = (
+        df["pred_wait_6h"].to_numpy(dtype=float)
+        if "pred_wait_6h" in df.columns
+        else df["t45p95_hours"].to_numpy(dtype=float)
+    )
+    wait_24h = (
+        df["pred_wait_24h"].to_numpy(dtype=float)
+        if "pred_wait_24h" in df.columns
+        else wait_6h
+    )
+    prob_3h = (
+        df["prob_surge_3h_6h"].to_numpy(dtype=float)
+        if "prob_surge_3h_6h" in df.columns
+        else (wait_6h >= 3.0).astype(float)
+    )
+    prob_6h = (
+        df["prob_surge_6h_6h"].to_numpy(dtype=float)
+        if "prob_surge_6h_6h" in df.columns
+        else (wait_6h >= 6.0).astype(float)
+    )
     spill = df["cluster_spillover_index"].to_numpy(dtype=float)
     elasticity = df["private_diversion_elasticity"].to_numpy(dtype=float)
     aqhi_eff = df["aqhi_effective"].to_numpy(dtype=float)

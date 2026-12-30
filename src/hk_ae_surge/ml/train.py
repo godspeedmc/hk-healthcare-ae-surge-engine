@@ -181,19 +181,21 @@ def _run_cv_classifier(
     fast_mode: bool = False,
 ) -> dict[str, float]:
     tscv = TimeSeriesSplit(n_splits=n_splits)
-    pr_scores, roc_scores, brier_scores = [], [], []
+    pr_scores: list[float] = []
+    roc_scores: list[float] = []
+    brier_scores: list[float] = []
     for tr_idx, val_idx in tscv.split(X_train):
         y_tr, y_val = y_train[tr_idx], y_train[val_idx]
         if len(np.unique(y_tr)) < 2 or len(np.unique(y_val)) < 2:
             continue
         pos_w = float((len(y_tr) - np.sum(y_tr)) / max(1.0, np.sum(y_tr)))
-        clf = (
+        clf: Any = (
             _make_lgb_classifier(pos_w, fast_mode=fast_mode)
             if model_name == "lightgbm"
             else _make_xgb_classifier(pos_w, fast_mode=fast_mode)
         )
         clf.fit(X_train[tr_idx], y_tr)
-        prob = clf.predict_proba(X_train[val_idx])[:, 1]
+        prob = np.asarray(clf.predict_proba(X_train[val_idx])[:, 1], dtype=float)
         pr_scores.append(_safe_pr_auc(y_val, prob))
         roc_scores.append(_safe_roc_auc(y_val, prob))
         brier_scores.append(float(brier_score_loss(y_val, np.clip(prob, 1e-6, 1 - 1e-6))))
@@ -212,15 +214,16 @@ def _run_cv_regressor(
     fast_mode: bool = False,
 ) -> dict[str, float]:
     tscv = TimeSeriesSplit(n_splits=n_splits)
-    mae_scores, rmse_scores = [], []
+    mae_scores: list[float] = []
+    rmse_scores: list[float] = []
     for tr_idx, val_idx in tscv.split(X_train):
-        reg = (
+        reg: Any = (
             _make_lgb_regressor(fast_mode=fast_mode)
             if model_name == "lightgbm"
             else _make_xgb_regressor(fast_mode=fast_mode)
         )
         reg.fit(X_train[tr_idx], y_train[tr_idx])
-        pred = reg.predict(X_train[val_idx])
+        pred = np.asarray(reg.predict(X_train[val_idx]), dtype=float)
         mae_scores.append(float(mean_absolute_error(y_train[val_idx], pred)))
         rmse_scores.append(float(root_mean_squared_error(y_train[val_idx], pred)))
     return {
@@ -268,7 +271,6 @@ def train_surge_models(
         for model_name in ("lightgbm", "xgboost"):
             cv_m = _run_cv_classifier(X_train, y_train, model_name, n_splits=n_cv_splits, fast_mode=fast_mode)
             if len(np.unique(y_train)) < 2:
-                # Guard for rare-event edge case in tiny unit tests
                 prob = np.full(len(y_test), float(np.mean(y_train)))
                 model_obj: Any = None
             else:
@@ -278,7 +280,7 @@ def train_surge_models(
                     else _make_xgb_classifier(pos_w, fast_mode=fast_mode)
                 )
                 model_obj.fit(X_train, y_train)
-                prob = model_obj.predict_proba(X_test)[:, 1]
+                prob = np.asarray(model_obj.predict_proba(X_test)[:, 1], dtype=float)
             holdout_m = _classification_metrics(y_test, prob)
             target_results[model_name] = {**holdout_m, **cv_m}
             fitted[model_name] = model_obj
@@ -305,13 +307,13 @@ def train_surge_models(
 
         for model_name in ("lightgbm", "xgboost"):
             cv_m = _run_cv_regressor(X_train, y_train_reg, model_name, n_splits=n_cv_splits, fast_mode=fast_mode)
-            reg_obj = (
+            reg_obj: Any = (
                 _make_lgb_regressor(fast_mode=fast_mode)
                 if model_name == "lightgbm"
                 else _make_xgb_regressor(fast_mode=fast_mode)
             )
             reg_obj.fit(X_train, y_train_reg)
-            pred = np.clip(reg_obj.predict(X_test), 0.25, 12.0)
+            pred = np.clip(np.asarray(reg_obj.predict(X_test), dtype=float), 0.25, 12.0)
             holdout_m = _regression_metrics(y_test_reg, pred)
             target_reg_results[model_name] = {**holdout_m, **cv_m}
             fitted_reg[model_name] = reg_obj
@@ -326,6 +328,8 @@ def train_surge_models(
         saved_models[target] = fitted_reg[winner]
 
     # 3. Persist bundle + metrics JSON
+    n_train_rows = int(np.sum(train_mask))
+    n_holdout_rows = int(np.sum(test_mask))
     bundle = {
         "models": saved_models,
         "feature_cols": feature_cols,
@@ -335,9 +339,9 @@ def train_surge_models(
     }
     joblib.dump(bundle, paths.models_dir / "surge_models.joblib")
 
-    metrics_payload = {
-        "n_train_rows": int(np.sum(train_mask)),
-        "n_holdout_rows": int(np.sum(test_mask)),
+    metrics_payload: dict[str, Any] = {
+        "n_train_rows": n_train_rows,
+        "n_holdout_rows": n_holdout_rows,
         "feature_count": len(feature_cols),
         "best_models": best_models,
         "classification_benchmarks": clf_benchmarks,
@@ -348,8 +352,8 @@ def train_surge_models(
     )
 
     return TrainingSummary(
-        n_train_rows=metrics_payload["n_train_rows"],
-        n_holdout_rows=metrics_payload["n_holdout_rows"],
+        n_train_rows=n_train_rows,
+        n_holdout_rows=n_holdout_rows,
         feature_count=len(feature_cols),
         classification_benchmarks=clf_benchmarks,
         regression_benchmarks=reg_benchmarks,
@@ -360,7 +364,8 @@ def train_surge_models(
 
 def load_model_bundle(models_dir: Path) -> dict[str, Any]:
     """Load persisted model bundle from disk."""
-    return joblib.load(models_dir / "surge_models.joblib")
+    loaded: dict[str, Any] = joblib.load(models_dir / "surge_models.joblib")
+    return loaded
 
 
 def predict_horizon_bundle(

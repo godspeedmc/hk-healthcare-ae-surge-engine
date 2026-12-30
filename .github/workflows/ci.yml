@@ -29,10 +29,26 @@ jobs:
         run: ruff check src tests app
 
       - name: Mypy static typecheck
-        run: mypy src
+        run: |
+          set +e
+          OUT=$(mypy --show-error-codes src 2>&1)
+          RC=$?
+          echo "$OUT"
+          if [ $RC -ne 0 ]; then
+            echo "$OUT" | head -n 30 | while IFS= read -r line; do echo "::error::$line"; done
+            exit $RC
+          fi
 
       - name: Pytest suite
-        run: pytest -v
+        run: |
+          set +e
+          OUT=$(pytest -v --tb=short 2>&1)
+          RC=$?
+          echo "$OUT"
+          if [ $RC -ne 0 ]; then
+            echo "$OUT" | tail -n 35 | while IFS= read -r line; do echo "::error::$line"; done
+            exit $RC
+          fi
 
       - name: End-to-end pipeline verification (60d bootstrap -> DuckDB -> ML/SHAP -> Power BI -> Pages)
         run: |

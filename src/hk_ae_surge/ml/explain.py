@@ -64,7 +64,7 @@ def compute_shap_insights(
     # 1. Global mean |SHAP| per feature (hours impact on +6h wait forecast)
     mean_abs = np.mean(np.abs(shap_mat), axis=0)
     mean_signed = np.mean(shap_mat, axis=0)
-    global_features = []
+    global_features: list[dict[str, Any]] = []
     for idx, feat in enumerate(feature_cols):
         global_features.append(
             {
@@ -74,7 +74,7 @@ def compute_shap_insights(
                 "mean_signed_shap_hours": round(float(mean_signed[idx]), 4),
             }
         )
-    global_features.sort(key=lambda r: r["mean_abs_shap_hours"], reverse=True)
+    global_features.sort(key=lambda r: float(r["mean_abs_shap_hours"]), reverse=True)
 
     # 2. Feature-Group Contribution Rollup
     group_totals: dict[str, float] = {}
@@ -82,16 +82,17 @@ def compute_shap_insights(
         grp = str(row["group"])
         group_totals[grp] = group_totals.get(grp, 0.0) + float(row["mean_abs_shap_hours"])
     total_abs = sum(group_totals.values()) or 1.0
+    group_summary_raw: list[dict[str, Any]] = [
+        {
+            "group": grp,
+            "mean_abs_shap_hours": round(val, 4),
+            "share_pct": round(100.0 * val / total_abs, 2),
+        }
+        for grp, val in group_totals.items()
+    ]
     group_summary = sorted(
-        [
-            {
-                "group": grp,
-                "mean_abs_shap_hours": round(val, 4),
-                "share_pct": round(100.0 * val / total_abs, 2),
-            }
-            for grp, val in group_totals.items()
-        ],
-        key=lambda r: r["mean_abs_shap_hours"],
+        group_summary_raw,
+        key=lambda r: float(r["mean_abs_shap_hours"]),
         reverse=True,
     )
 
@@ -117,9 +118,10 @@ def compute_shap_insights(
     # 4. Illustrative High-Stress Clinical Waterfall (Cold Drop + High AQHI episode in KEC / highest risk)
     kec_candidates = eval_df[eval_df["cluster_code"] == "KEC"]
     if not kec_candidates.empty:
-        peak_pos = int(kec_candidates["cold_aqhi_elderly_risk"].idxmax())
+        rel_argmax = int(np.argmax(kec_candidates["cold_aqhi_elderly_risk"].to_numpy(dtype=float)))
+        peak_pos = int(kec_candidates.index[rel_argmax])
     else:
-        peak_pos = int(eval_df["t45p95_hours"].idxmax())
+        peak_pos = int(np.argmax(eval_df["t45p95_hours"].to_numpy(dtype=float)))
 
     peak_row = eval_df.iloc[peak_pos]
     peak_shap = shap_mat[peak_pos]
