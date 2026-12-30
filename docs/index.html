@@ -25,7 +25,11 @@
         </h1>
         <p id="subtitle" class="text-sm text-slate-400 mt-1">Loading latest DuckDB &amp; LightGBM/XGBoost snapshot...</p>
       </div>
-      <div class="flex flex-wrap gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex rounded-lg border border-slate-700 bg-slate-900 p-0.5 text-xs font-semibold">
+          <button onclick="setLang('en')" id="lang-en" class="px-2.5 py-1.5 rounded bg-sky-600 text-white">EN</button>
+          <button onclick="setLang('zh')" id="lang-zh" class="px-2.5 py-1.5 rounded text-slate-400">繁體中文</button>
+        </div>
         <button onclick="switchTab('map')" id="btn-map" class="tab-active px-4 py-2 rounded-lg text-sm font-medium transition">18-Hospital Map</button>
         <button onclick="switchTab('sim')" id="btn-sim" class="tab-idle px-4 py-2 rounded-lg text-sm font-medium transition">What-If &amp; Actuarial</button>
         <button onclick="switchTab('ml')" id="btn-ml" class="tab-idle px-4 py-2 rounded-lg text-sm font-medium transition">ML &amp; TreeSHAP</button>
@@ -151,9 +155,40 @@
 
   <script>
     let DATA = null;
+    let lang = 'en';
     let activeMetric = 'current_wait_t45p95_h';
     let selectedCode = 'QEH';
     let mapView = 'all';
+
+    const ZH_HOSP = {
+      PYNEH:['東區尤德夫人那打素醫院','東區醫院','東區'], RH:['律敦治醫院','律敦治醫院','律敦治'],
+      SJH:['長洲醫院','長洲醫院','長洲'], QMH:['瑪麗醫院','瑪麗醫院','瑪麗'],
+      QEH:['伊利沙伯醫院','伊利沙伯醫院','伊院'], KWH:['廣華醫院','廣華醫院','廣華'],
+      UCH:['基督教聯合醫院','聯合醫院','聯合'], TKOH:['將軍澳醫院','將軍澳醫院','將軍澳'],
+      PMH:['瑪嘉烈醫院','瑪嘉烈醫院','瑪嘉烈'], CMC:['明愛醫院','明愛醫院','明愛'],
+      YCH:['仁濟醫院','仁濟醫院','仁濟'], NLTH:['北大嶼山醫院','北大嶼山醫院','北大嶼'],
+      PWH:['威爾斯親王醫院','威爾斯親王醫院','威院'], AHNH:['雅麗氏何妙齡那打素醫院','大埔那打素','那打素'],
+      NDH:['北區醫院','北區醫院','北區'], TMH:['屯門醫院','屯門醫院','屯門'],
+      POH:['博愛醫院','博愛醫院','博愛'], TSWH:['天水圍醫院','天水圍醫院','天水圍']
+    };
+    const ZH_CLUSTERS = { HKEC:'港島東聯網', HKWC:'港島西聯網', KCC:'九龍中聯網', KEC:'九龍東聯網', KWC:'九龍西聯網', NTEC:'新界東聯網', NTWC:'新界西聯網' };
+
+    function setLang(next) {
+      lang = next;
+      document.documentElement.lang = next === 'zh' ? 'zh-Hant-HK' : 'en';
+      document.getElementById('lang-en').className = next === 'en' ? 'px-2.5 py-1.5 rounded bg-sky-600 text-white' : 'px-2.5 py-1.5 rounded text-slate-400';
+      document.getElementById('lang-zh').className = next === 'zh' ? 'px-2.5 py-1.5 rounded bg-sky-600 text-white' : 'px-2.5 py-1.5 rounded text-slate-400';
+      document.querySelector('h1').textContent = next === 'zh'
+        ? '香港公營醫療及急症室輪候高峰預測引擎'
+        : 'Hong Kong Public Healthcare & A&E Surge Prediction Engine';
+      document.getElementById('btn-map').textContent = next === 'zh' ? '18間急症室地圖' : '18-Hospital Map';
+      document.getElementById('btn-sim').textContent = next === 'zh' ? '情景模擬及精算' : 'What-If & Actuarial';
+      document.getElementById('btn-ml').textContent = next === 'zh' ? '模型基準及 SHAP' : 'ML & TreeSHAP';
+      document.getElementById('v-all').textContent = next === 'zh' ? '全港視圖' : 'Full HK';
+      document.getElementById('v-urban').textContent = next === 'zh' ? '九龍及港島放大' : 'Kowloon & HKI Zoom';
+      document.getElementById('v-nt').textContent = next === 'zh' ? '新界區視圖' : 'New Territories';
+      if (DATA) renderAll();
+    }
 
     const FULL_POS = {
       TSWH:[150,96], POH:[272,118], TMH:[136,186], NDH:[448,66], AHNH:[558,120], PWH:[596,206],
@@ -205,14 +240,21 @@
 
     function proj(h) { return FULL_POS[h.hospital_code] || [420, 260]; }
 
+    function measurePillW(text, isZoomed) {
+      let w = 12;
+      for (const ch of text) w += /[\u4e00-\u9fff]/.test(ch) ? (isZoomed ? 11.5 : 12.2) : (isZoomed ? 6.4 : 6.8);
+      return Math.round(w);
+    }
+
     function renderKPIs() {
       const k = DATA.kpis;
+      const zh = lang === 'zh';
       const items = [
-        ['Citywide Wait (p95)', k.citywide_avg_wait_h.toFixed(2) + 'h', 'Now across 18 A&Es'],
-        ['+6h Forecast Avg', k.citywide_pred_wait_6h.toFixed(2) + 'h', k.hospitals_over_3h_pred_6h + ' hubs ≥3h · ' + k.hospitals_over_6h_pred_6h + ' ≥6h'],
-        ['Diversion Risk', k.avg_diversion_risk_score.toFixed(1) + ' / 100', 'Private Clinic Pressure'],
-        ['Net Claims Uplift', 'HK$' + Math.round(k.net_daily_claims_uplift_hkd).toLocaleString(), 'Per 100k lives / day'],
-        ['HK Env Triggers', k.avg_temp_c.toFixed(1) + '°C · AQHI ' + k.max_aqhi, 'Flu ' + k.flu_positivity_pct.toFixed(1) + '% · Drop ' + k.max_temp_drop_24h + '°C'],
+        [zh ? '全港平均急症輪候' : 'Citywide Wait (p95)', k.citywide_avg_wait_h.toFixed(2) + 'h', zh ? '全港 18 間急症室實時' : 'Now across 18 A&Es'],
+        [zh ? '+6小時預測平均' : '+6h Forecast Avg', k.citywide_pred_wait_6h.toFixed(2) + 'h', `${k.hospitals_over_3h_pred_6h} ≥3h · ${k.hospitals_over_6h_pred_6h} ≥6h`],
+        [zh ? '私營分流風險指數' : 'Diversion Risk', k.avg_diversion_risk_score.toFixed(1) + ' / 100', zh ? '私營門診分流壓力' : 'Private Clinic Pressure'],
+        [zh ? '每日淨索償升幅' : 'Net Claims Uplift', 'HK$' + Math.round(k.net_daily_claims_uplift_hkd).toLocaleString(), zh ? '每10萬受保人／日' : 'Per 100k lives / day'],
+        [zh ? '香港環境觸發指標' : 'HK Env Triggers', k.avg_temp_c.toFixed(1) + '°C · AQHI ' + k.max_aqhi, (zh ? '流感 ' : 'Flu ') + k.flu_positivity_pct.toFixed(1) + '% · ' + (zh ? '降溫 ' : 'Drop ') + k.max_temp_drop_24h + '°C'],
       ];
       document.getElementById('kpi-strip').innerHTML = items.map(([t, v, s]) => `
         <div class="card p-3.5">
@@ -233,18 +275,15 @@
       const isZoomed = mapView !== 'all';
       const fontSz = isZoomed ? 11 : 12;
       const pillH = isZoomed ? 19 : 20;
+      const zh = lang === 'zh';
       let html = `
         <rect x="0" y="0" width="840" height="520" fill="#090f1d" />
         <g opacity="0.2">
           <path d="M88,120 Q200,45 430,36 Q615,48 705,195 Q785,295 775,356 Q655,368 465,364 Q315,342 250,256 Q140,232 88,120 Z" fill="#64748b" />
           <path d="M325,392 Q475,376 695,402 Q695,465 510,478 Q340,468 325,392 Z" fill="#64748b" />
-          <path d="M46,320 Q135,295 200,350 Q152,395 62,382 Z" fill="#64748b" />
+          ${mapView === 'all' ? '<path d="M46,320 Q135,295 200,350 Q152,395 62,382 Z" fill="#64748b" />' : ''}
         </g>
-        <text x="24" y="34" fill="#475569" font-size="12" font-weight="600">NEW TERRITORIES WEST</text>
-        <text x="645" y="34" fill="#475569" font-size="12" font-weight="600">NEW TERRITORIES EAST</text>
-        <text x="220" y="358" fill="#475569" font-size="12" font-weight="600">VICTORIA HARBOUR</text>
-        <text x="678" y="498" fill="#475569" font-size="12" font-weight="600">HK ISLAND</text>
-        <text x="24" y="498" fill="#475569" font-size="12" font-weight="600">LANTAU &amp; ISLANDS</text>
+        ${mapView === 'all' ? `<text x="24" y="34" fill="#475569" font-size="12" font-weight="600">${zh ? '新界西' : 'NEW TERRITORIES WEST'}</text><text x="645" y="34" fill="#475569" font-size="12" font-weight="600">${zh ? '新界東' : 'NEW TERRITORIES EAST'}</text><text x="220" y="358" fill="#475569" font-size="12" font-weight="600">${zh ? '維多利亞港' : 'VICTORIA HARBOUR'}</text><text x="678" y="498" fill="#475569" font-size="12" font-weight="600">${zh ? '香港島' : 'HK ISLAND'}</text><text x="24" y="498" fill="#475569" font-size="12" font-weight="600">${zh ? '大嶼山及離島' : 'LANTAU &amp; ISLANDS'}</text>` : ''}
       `;
       DATA.spillover_edges.forEach(e => {
         if (visibleSet && (!visibleSet.has(e.source) || !visibleSet.has(e.target))) return;
@@ -265,10 +304,11 @@
       visibleHospitals.forEach(h => {
         const [x, y] = proj(h);
         const val = h[activeMetric];
-        const labelText = `${h.hospital_code} ${isScore ? Math.round(val) : val.toFixed(1) + 'h'}`;
+        const nameLbl = zh && ZH_HOSP[h.hospital_code] ? ZH_HOSP[h.hospital_code][2] : h.hospital_code;
+        const labelText = `${nameLbl} ${isScore ? Math.round(val) : val.toFixed(1) + 'h'}`;
         const [dx, dy, anchor] = LABEL_LAYOUT[h.hospital_code] || [0, -24, 'middle'];
         const lx = x + dx, ly = y + dy;
-        const pillW = Math.round(labelText.length * (isZoomed ? 6.4 : 6.8) + 12);
+        const pillW = measurePillW(labelText, isZoomed);
         let rx = lx - pillW / 2;
         if (anchor === 'start') rx = lx - 4;
         if (anchor === 'end') rx = lx - pillW + 4;

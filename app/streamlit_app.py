@@ -93,18 +93,14 @@ def main() -> None:
     benchmarks: dict[str, Any] = state["benchmarks"]
     shap_insights: dict[str, Any] = state["shap"]
 
-    st.title("🏥 Hong Kong Public Healthcare & A&E Surge Prediction Engine")
-    st.caption(
-        "Real-time 18-Hospital HA A&E Congestion Forecasting (+6h / +24h), TreeSHAP Environmental "
-        "Trigger Attribution & Configurable Actuarial Private Clinic Diversion Workbench"
-    )
-
-    # Sidebar: Actuarial Portfolio Controls (global)
     with st.sidebar:
-        st.header("Actuarial Portfolio Controls")
+        lang = st.radio("Language / 語言", ["English", "繁體中文"], horizontal=True)
+        is_zh = lang == "繁體中文"
+        st.divider()
+        st.header("精算組合控制" if is_zh else "Actuarial Portfolio Controls")
         defaults = topology.actuarial_defaults
         insured_lives = st.slider(
-            "Insured Portfolio Lives",
+            "受保成員人數" if is_zh else "Insured Portfolio Lives",
             min_value=20_000,
             max_value=500_000,
             value=int(defaults.insured_portfolio_lives),
@@ -156,6 +152,18 @@ def main() -> None:
         cluster_choices = ["ALL"] + [c.cluster_code for c in topology.clusters]
         selected_cluster = st.selectbox("Filter HA Cluster", cluster_choices)
 
+    st.title(
+        "🏥 香港公營醫療及急症室輪候高峰預測引擎"
+        if is_zh
+        else "🏥 Hong Kong Public Healthcare & A&E Surge Prediction Engine"
+    )
+    st.caption(
+        "全港 18 間急症室實時負荷及 +6/+24 小時預測、TreeSHAP 環境歸因及保險精算私營門診分流工作台"
+        if is_zh
+        else "Real-time 18-Hospital HA A&E Congestion Forecasting (+6h / +24h), TreeSHAP Environmental "
+        "Trigger Attribution & Configurable Actuarial Private Clinic Diversion Workbench"
+    )
+
     scored = compute_diversion_and_claims(
         predict_horizon_bundle(bundle, latest_df),
         topology=topology,
@@ -165,27 +173,30 @@ def main() -> None:
 
     # Top KPI Strip
     k1, k2, k3, k4, k5 = st.columns(5)
-    k1.metric("Avg Current Wait (p95)", f"{filtered['t45p95_hours'].mean():.2f}h")
+    k1.metric("全港平均急症輪候 (p95)" if is_zh else "Avg Current Wait (p95)", f"{filtered['t45p95_hours'].mean():.2f}h")
     k2.metric(
-        "Avg +6h Predicted Wait",
+        "+6小時預測平均" if is_zh else "Avg +6h Predicted Wait",
         f"{filtered['pred_wait_6h'].mean():.2f}h",
         delta=f"{filtered['pred_wait_6h'].mean() - filtered['t45p95_hours'].mean():+.2f}h",
         delta_color="inverse",
     )
-    k3.metric("Hospitals >= 3h (+6h)", f"{int((filtered['pred_wait_6h'] >= 3.0).sum())} / {len(filtered)}")
-    k4.metric("Diversion Risk Score", f"{filtered['diversion_risk_score'].mean():.1f} / 100")
+    k3.metric(
+        "≥3小時急症室 (+6h)" if is_zh else "Hospitals >= 3h (+6h)",
+        f"{int((filtered['pred_wait_6h'] >= 3.0).sum())} / {len(filtered)}",
+    )
+    k4.metric("私營分流風險指數" if is_zh else "Diversion Risk Score", f"{filtered['diversion_risk_score'].mean():.1f} / 100")
     k5.metric(
-        "Net Daily Claims Uplift",
+        "每日淨索償升幅" if is_zh else "Net Daily Claims Uplift",
         f"HK${filtered['net_daily_claims_uplift_hkd'].sum():,.0f}",
-        delta=f"-HK${filtered['telemed_deflection_savings_hkd'].sum():,.0f} telemed saved",
+        delta=f"-HK${filtered['telemed_deflection_savings_hkd'].sum():,.0f} " + ("視像節省" if is_zh else "telemed saved"),
     )
 
     tab_map, tab_sim, tab_ml, tab_sql = st.tabs(
         [
-            "🗺️ Live 18-Hospital Cluster Map",
-            "⚡ What-If Weather, Flu & Actuarial Simulator",
-            "🧠 ML Benchmarks & TreeSHAP Drivers",
-            "🧱 SQL Lineage & Power BI Star Schema",
+            "🗺️ 18間急症室聯網地圖" if is_zh else "🗺️ Live 18-Hospital Cluster Map",
+            "⚡ 情景模擬及保險精算" if is_zh else "⚡ What-If Weather, Flu & Actuarial Simulator",
+            "🧠 模型基準及 TreeSHAP" if is_zh else "🧠 ML Benchmarks & TreeSHAP Drivers",
+            "🧱 SQL 血緣及 Power BI" if is_zh else "🧱 SQL Lineage & Power BI Star Schema",
         ]
     )
 
