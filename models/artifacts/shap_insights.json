@@ -1,286 +1,286 @@
 {
   "target": "target_wait_6h",
-  "base_value_hours": 4.2246,
+  "base_value_hours": 4.2313,
   "sample_size": 1200,
   "top_features": [
     {
-      "feature": "cold_aqhi_elderly_risk",
-      "group": "Weather & Thermal Shock",
-      "mean_abs_shap_hours": 0.4959,
-      "mean_signed_shap_hours": 0.2466
-    },
-    {
-      "feature": "wait_rolling_mean_6h",
-      "group": "Operational Backlog",
-      "mean_abs_shap_hours": 0.3732,
-      "mean_signed_shap_hours": 0.3118
-    },
-    {
       "feature": "hour_hkt",
       "group": "Calendar & Diurnal",
-      "mean_abs_shap_hours": 0.3677,
-      "mean_signed_shap_hours": 0.1248
+      "mean_abs_shap_hours": 0.764,
+      "mean_signed_shap_hours": -0.4641
     },
     {
       "feature": "baseline_wait_hours",
       "group": "Operational Backlog",
-      "mean_abs_shap_hours": 0.3483,
-      "mean_signed_shap_hours": 0.059
-    },
-    {
-      "feature": "temp_drop_12h",
-      "group": "Weather & Thermal Shock",
-      "mean_abs_shap_hours": 0.2271,
-      "mean_signed_shap_hours": 0.117
-    },
-    {
-      "feature": "t45p95_hours",
-      "group": "Operational Backlog",
-      "mean_abs_shap_hours": 0.1824,
-      "mean_signed_shap_hours": 0.1358
+      "mean_abs_shap_hours": 0.432,
+      "mean_signed_shap_hours": 0.0567
     },
     {
       "feature": "ili_gopc_per_1000",
       "group": "Flu Surveillance (CHP)",
-      "mean_abs_shap_hours": 0.122,
-      "mean_signed_shap_hours": -0.0903
-    },
-    {
-      "feature": "day_of_week",
-      "group": "Calendar & Diurnal",
-      "mean_abs_shap_hours": 0.1148,
-      "mean_signed_shap_hours": -0.0379
-    },
-    {
-      "feature": "aqhi_max_12h",
-      "group": "Air Quality (AQHI)",
-      "mean_abs_shap_hours": 0.114,
-      "mean_signed_shap_hours": 0.0587
-    },
-    {
-      "feature": "temp_drop_24h",
-      "group": "Weather & Thermal Shock",
-      "mean_abs_shap_hours": 0.0983,
-      "mean_signed_shap_hours": 0.0517
-    },
-    {
-      "feature": "ili_gp_per_1000",
-      "group": "Flu Surveillance (CHP)",
-      "mean_abs_shap_hours": 0.0944,
-      "mean_signed_shap_hours": 0.0743
-    },
-    {
-      "feature": "temp_drop_6h",
-      "group": "Weather & Thermal Shock",
-      "mean_abs_shap_hours": 0.0644,
-      "mean_signed_shap_hours": -0.0364
-    },
-    {
-      "feature": "wait_lag_6h",
-      "group": "Operational Backlog",
-      "mean_abs_shap_hours": 0.0505,
-      "mean_signed_shap_hours": 0.0213
+      "mean_abs_shap_hours": 0.3304,
+      "mean_signed_shap_hours": 0.2421
     },
     {
       "feature": "cold_warning_hours_24h",
       "group": "Weather & Thermal Shock",
-      "mean_abs_shap_hours": 0.0366,
-      "mean_signed_shap_hours": 0.0286
+      "mean_abs_shap_hours": 0.2061,
+      "mean_signed_shap_hours": 0.1817
+    },
+    {
+      "feature": "wait_rolling_mean_6h",
+      "group": "Operational Backlog",
+      "mean_abs_shap_hours": 0.1612,
+      "mean_signed_shap_hours": 0.1313
+    },
+    {
+      "feature": "t45p95_hours",
+      "group": "Operational Backlog",
+      "mean_abs_shap_hours": 0.1594,
+      "mean_signed_shap_hours": 0.1015
+    },
+    {
+      "feature": "aqhi_effective",
+      "group": "Air Quality (AQHI)",
+      "mean_abs_shap_hours": 0.1474,
+      "mean_signed_shap_hours": 0.0845
+    },
+    {
+      "feature": "day_of_week",
+      "group": "Calendar & Diurnal",
+      "mean_abs_shap_hours": 0.1236,
+      "mean_signed_shap_hours": 0.0027
+    },
+    {
+      "feature": "ili_gp_per_1000",
+      "group": "Flu Surveillance (CHP)",
+      "mean_abs_shap_hours": 0.0902,
+      "mean_signed_shap_hours": 0.0637
+    },
+    {
+      "feature": "wait_lag_6h",
+      "group": "Operational Backlog",
+      "mean_abs_shap_hours": 0.0853,
+      "mean_signed_shap_hours": 0.0698
+    },
+    {
+      "feature": "aqhi_max_6h",
+      "group": "Air Quality (AQHI)",
+      "mean_abs_shap_hours": 0.0684,
+      "mean_signed_shap_hours": 0.0432
+    },
+    {
+      "feature": "is_weekend",
+      "group": "Calendar & Diurnal",
+      "mean_abs_shap_hours": 0.0618,
+      "mean_signed_shap_hours": 0.041
+    },
+    {
+      "feature": "cluster_avg_wait_h",
+      "group": "Cluster Spillover",
+      "mean_abs_shap_hours": 0.059,
+      "mean_signed_shap_hours": 0.0446
+    },
+    {
+      "feature": "aqhi_max_24h",
+      "group": "Air Quality (AQHI)",
+      "mean_abs_shap_hours": 0.0567,
+      "mean_signed_shap_hours": 0.0376
+    },
+    {
+      "feature": "temp_drop_24h",
+      "group": "Weather & Thermal Shock",
+      "mean_abs_shap_hours": 0.0496,
+      "mean_signed_shap_hours": -0.0366
+    },
+    {
+      "feature": "temp_drop_6h",
+      "group": "Weather & Thermal Shock",
+      "mean_abs_shap_hours": 0.0397,
+      "mean_signed_shap_hours": -0.0026
+    },
+    {
+      "feature": "t45p50_hours",
+      "group": "Operational Backlog",
+      "mean_abs_shap_hours": 0.0394,
+      "mean_signed_shap_hours": 0.0246
     },
     {
       "feature": "hospital_wait_pct_rank",
       "group": "Operational Backlog",
-      "mean_abs_shap_hours": 0.0354,
-      "mean_signed_shap_hours": -0.0324
-    },
-    {
-      "feature": "cluster_idx",
-      "group": "Hospital Identity",
-      "mean_abs_shap_hours": 0.0349,
-      "mean_signed_shap_hours": 0.0021
-    },
-    {
-      "feature": "temp_c",
-      "group": "Weather & Thermal Shock",
-      "mean_abs_shap_hours": 0.0346,
-      "mean_signed_shap_hours": 0.0286
-    },
-    {
-      "feature": "flu_cold_elderly_index",
-      "group": "Flu Surveillance (CHP)",
-      "mean_abs_shap_hours": 0.0322,
-      "mean_signed_shap_hours": 0.0322
+      "mean_abs_shap_hours": 0.0325,
+      "mean_signed_shap_hours": -0.017
     }
   ],
   "group_attribution": [
     {
-      "group": "Operational Backlog",
-      "mean_abs_shap_hours": 1.0646,
-      "share_pct": 34.54
-    },
-    {
-      "group": "Weather & Thermal Shock",
-      "mean_abs_shap_hours": 0.971,
-      "share_pct": 31.5
-    },
-    {
       "group": "Calendar & Diurnal",
-      "mean_abs_shap_hours": 0.5095,
-      "share_pct": 16.53
+      "mean_abs_shap_hours": 0.9744,
+      "share_pct": 30.65
+    },
+    {
+      "group": "Operational Backlog",
+      "mean_abs_shap_hours": 0.9578,
+      "share_pct": 30.12
     },
     {
       "group": "Flu Surveillance (CHP)",
-      "mean_abs_shap_hours": 0.2486,
-      "share_pct": 8.06
+      "mean_abs_shap_hours": 0.4282,
+      "share_pct": 13.47
+    },
+    {
+      "group": "Weather & Thermal Shock",
+      "mean_abs_shap_hours": 0.3771,
+      "share_pct": 11.86
     },
     {
       "group": "Air Quality (AQHI)",
-      "mean_abs_shap_hours": 0.1591,
-      "share_pct": 5.16
+      "mean_abs_shap_hours": 0.2935,
+      "share_pct": 9.23
     },
     {
       "group": "Cluster Spillover",
-      "mean_abs_shap_hours": 0.0637,
-      "share_pct": 2.07
+      "mean_abs_shap_hours": 0.081,
+      "share_pct": 2.55
     },
     {
       "group": "Hospital Identity",
-      "mean_abs_shap_hours": 0.0516,
-      "share_pct": 1.67
+      "mean_abs_shap_hours": 0.0423,
+      "share_pct": 1.33
     },
     {
       "group": "Demographics",
-      "mean_abs_shap_hours": 0.0126,
-      "share_pct": 0.41
+      "mean_abs_shap_hours": 0.0252,
+      "share_pct": 0.79
     },
     {
       "group": "Clinical Acuity (Triage III)",
-      "mean_abs_shap_hours": 0.0018,
-      "share_pct": 0.06
+      "mean_abs_shap_hours": 0.0001,
+      "share_pct": 0.0
     }
   ],
   "cluster_environmental_drivers": {
     "HKEC": {
-      "Clinical Acuity (Triage III)": 0.0019,
-      "Air Quality (AQHI)": 0.1883,
-      "Flu Surveillance (CHP)": 0.2373,
-      "Cluster Spillover": 0.066,
-      "Weather & Thermal Shock": 0.8202
+      "Flu Surveillance (CHP)": 0.3985,
+      "Weather & Thermal Shock": 0.3434,
+      "Clinical Acuity (Triage III)": 0.0001,
+      "Air Quality (AQHI)": 0.2528,
+      "Cluster Spillover": 0.0617
     },
     "HKWC": {
-      "Clinical Acuity (Triage III)": 0.002,
-      "Air Quality (AQHI)": 0.143,
-      "Flu Surveillance (CHP)": 0.2427,
-      "Cluster Spillover": 0.0652,
-      "Weather & Thermal Shock": 0.8695
+      "Flu Surveillance (CHP)": 0.3934,
+      "Weather & Thermal Shock": 0.3921,
+      "Clinical Acuity (Triage III)": 0.0001,
+      "Air Quality (AQHI)": 0.1931,
+      "Cluster Spillover": 0.0643
     },
     "KCC": {
-      "Clinical Acuity (Triage III)": 0.0016,
-      "Air Quality (AQHI)": 0.1465,
-      "Flu Surveillance (CHP)": 0.2449,
-      "Cluster Spillover": 0.0596,
-      "Weather & Thermal Shock": 1.0359
+      "Flu Surveillance (CHP)": 0.424,
+      "Weather & Thermal Shock": 0.3935,
+      "Clinical Acuity (Triage III)": 0.0,
+      "Air Quality (AQHI)": 0.3443,
+      "Cluster Spillover": 0.0969
     },
     "KEC": {
-      "Clinical Acuity (Triage III)": 0.0019,
-      "Air Quality (AQHI)": 0.1597,
-      "Flu Surveillance (CHP)": 0.2424,
-      "Cluster Spillover": 0.0632,
-      "Weather & Thermal Shock": 1.0368
+      "Flu Surveillance (CHP)": 0.4083,
+      "Weather & Thermal Shock": 0.3974,
+      "Clinical Acuity (Triage III)": 0.0,
+      "Air Quality (AQHI)": 0.2828,
+      "Cluster Spillover": 0.0983
     },
     "KWC": {
-      "Clinical Acuity (Triage III)": 0.0016,
-      "Air Quality (AQHI)": 0.1421,
-      "Flu Surveillance (CHP)": 0.2766,
-      "Cluster Spillover": 0.0613,
-      "Weather & Thermal Shock": 0.9589
+      "Flu Surveillance (CHP)": 0.4874,
+      "Weather & Thermal Shock": 0.3372,
+      "Clinical Acuity (Triage III)": 0.0,
+      "Air Quality (AQHI)": 0.2798,
+      "Cluster Spillover": 0.0717
     },
     "NTEC": {
-      "Clinical Acuity (Triage III)": 0.0012,
-      "Air Quality (AQHI)": 0.1472,
-      "Flu Surveillance (CHP)": 0.2566,
-      "Cluster Spillover": 0.065,
-      "Weather & Thermal Shock": 0.9896
+      "Flu Surveillance (CHP)": 0.4462,
+      "Weather & Thermal Shock": 0.3814,
+      "Clinical Acuity (Triage III)": 0.0,
+      "Air Quality (AQHI)": 0.3009,
+      "Cluster Spillover": 0.082
     },
     "NTWC": {
-      "Clinical Acuity (Triage III)": 0.0027,
-      "Air Quality (AQHI)": 0.1715,
-      "Flu Surveillance (CHP)": 0.2323,
-      "Cluster Spillover": 0.0657,
-      "Weather & Thermal Shock": 1.0624
+      "Flu Surveillance (CHP)": 0.4062,
+      "Weather & Thermal Shock": 0.4196,
+      "Clinical Acuity (Triage III)": 0.0,
+      "Air Quality (AQHI)": 0.3406,
+      "Cluster Spillover": 0.0925
     }
   },
   "stress_episode_waterfall": {
     "hospital_code": "UCH",
     "hospital_name": "United Christian Hospital",
     "cluster_code": "KEC",
-    "slot_ts_hkt": "2026-11-22 05:30:00+00:00",
+    "slot_ts_hkt": "2026-11-22 13:00:00+00:00",
     "temp_c": 7.1,
     "temp_drop_24h": 5.1,
     "aqhi_max_12h": 10,
     "flu_positivity_pct": 7.5,
-    "base_value_hours": 4.225,
-    "predicted_wait_6h": 8.1,
+    "base_value_hours": 4.231,
+    "predicted_wait_6h": 6.22,
     "steps": [
       {
-        "feature": "cold_aqhi_elderly_risk",
-        "group": "Weather & Thermal Shock",
-        "feature_value": 6.596,
-        "shap_hours": 0.6939
-      },
-      {
-        "feature": "wait_rolling_mean_6h",
-        "group": "Operational Backlog",
-        "feature_value": 6.154,
-        "shap_hours": 0.6813
+        "feature": "hour_hkt",
+        "group": "Calendar & Diurnal",
+        "feature_value": 21.0,
+        "shap_hours": -1.0503
       },
       {
         "feature": "baseline_wait_hours",
         "group": "Operational Backlog",
         "feature_value": 3.25,
-        "shap_hours": 0.6687
+        "shap_hours": 0.6515
       },
       {
-        "feature": "hour_hkt",
-        "group": "Calendar & Diurnal",
-        "feature_value": 13.0,
-        "shap_hours": 0.3764
+        "feature": "cold_warning_hours_24h",
+        "group": "Weather & Thermal Shock",
+        "feature_value": 24.0,
+        "shap_hours": 0.4555
+      },
+      {
+        "feature": "aqhi_effective",
+        "group": "Air Quality (AQHI)",
+        "feature_value": 8.0,
+        "shap_hours": 0.2997
       },
       {
         "feature": "t45p95_hours",
         "group": "Operational Backlog",
-        "feature_value": 6.5,
-        "shap_hours": 0.2568
-      },
-      {
-        "feature": "aqhi_max_12h",
-        "group": "Air Quality (AQHI)",
-        "feature_value": 10.0,
-        "shap_hours": 0.2223
-      },
-      {
-        "feature": "temp_drop_12h",
-        "group": "Weather & Thermal Shock",
-        "feature_value": 5.1,
-        "shap_hours": 0.1876
+        "feature_value": 7.5,
+        "shap_hours": 0.2675
       },
       {
         "feature": "day_of_week",
         "group": "Calendar & Diurnal",
         "feature_value": 0.0,
-        "shap_hours": 0.1406
+        "shap_hours": 0.2669
       },
       {
-        "feature": "temp_drop_24h",
-        "group": "Weather & Thermal Shock",
-        "feature_value": 5.1,
-        "shap_hours": 0.105
+        "feature": "wait_rolling_mean_6h",
+        "group": "Operational Backlog",
+        "feature_value": 7.115,
+        "shap_hours": 0.2035
       },
       {
-        "feature": "temp_c",
-        "group": "Weather & Thermal Shock",
-        "feature_value": 7.11,
-        "shap_hours": 0.1049
+        "feature": "aqhi_max_24h",
+        "group": "Air Quality (AQHI)",
+        "feature_value": 10.0,
+        "shap_hours": 0.1863
+      },
+      {
+        "feature": "is_weekend",
+        "group": "Calendar & Diurnal",
+        "feature_value": 1.0,
+        "shap_hours": 0.1803
+      },
+      {
+        "feature": "wait_lag_6h",
+        "group": "Operational Backlog",
+        "feature_value": 7.5,
+        "shap_hours": 0.1759
       }
     ]
   }
